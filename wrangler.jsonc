@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quotewarmarket",
+  "account_id": "527a55fc660b1d91982b930f1db100d4",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    { "pattern": "quotewarmarket.com", "custom_domain": true },
+    { "pattern": "www.quotewarmarket.com", "custom_domain": true }
+  ]
+}
