@@ -1,0 +1,8 @@
+[package]
+name = "qwm-core"
+version = "0.1.0"
+description = "Motor de integração entre compradores e fornecedores do quotewarmarket.com"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
