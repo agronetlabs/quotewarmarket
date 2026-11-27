@@ -172,6 +172,26 @@ $b = @{ mensagem = "Quais pregões eletrônicos de SC foram publicados nesta sem
 Invoke-RestMethod -Method Post -Uri https://agentes.quotewarmarket.com/api/agentes/licitacoes -Headers $h -Body $b -ContentType "application/json"
 ```
 
+### Auditoria, custos e memória (Fase 1)
+
+| Rota | Faz |
+|---|---|
+| `GET /api/auditoria?depois=0&limite=100` | Registros da trilha (chamadas ao modelo, ferramentas, decisões, memória), cada um com `hash` e `hash_anterior` |
+| `GET /api/auditoria/verificar` | Recalcula a cadeia SHA-256 inteira; `integra: false` aponta o primeiro registro adulterado |
+| `GET /api/custos` | Custo de IA por agente e por dia, pela tabela de preço publicada (a fatura da Anthropic é a fonte oficial) |
+| `GET /api/memoria?consulta=...&diretoria=todas` | Busca na memória empresarial (o humano lê todas as diretorias) |
+| `POST /api/memoria` | Humano registra `{ diretoria, tipo, titulo, conteudo, fonte }`; tipos: `fato`, `decisao`, `documento`, `licao` |
+
+Permissões da memória (código em `crates/qwm-agents/src/memoria.rs`):
+
+| Agente | Lê | Grava |
+|---|---|---|
+| Dr. King | todas as diretorias | todas |
+| Lucas (procurement) | geral, compras, inteligencia_mercado, comercio_global | compras |
+| Camila (licitações) | geral, licitacoes, compliance, inteligencia_mercado | licitacoes |
+
+Se a auditoria não gravar, o agente para com erro em vez de seguir sem registro.
+
 ### Fila de aprovação
 
 | Rota | Faz |
@@ -213,13 +233,13 @@ Na raiz do repositório. Publica `public/` no Worker `quotewarmarket` (quotewarm
    bunx wrangler@4.164.0 secret put QWM_ADMIN_TOKEN -c .\wrangler.toml
    ```
 
-2. Publique:
+2. Publique sempre pelo script, que roda formatação, clippy e testes, guarda a versão no ar, publica, testa as rotas (sem custo de IA) e faz rollback automático se o teste no ar falhar:
 
    ```powershell
-   bunx wrangler@4.164.0 deploy -c .\wrangler.toml
+   & .\scripts\publicar-agentes.ps1
    ```
 
-Use sempre `-c .\wrangler.toml` dentro de `crates/qwm-worker`; sem ele o wrangler pega a configuração do site na raiz.
+Publicação manual, só em emergência: `bunx wrangler@4.164.0 deploy -c .\wrangler.toml` dentro de `crates/qwm-worker` (sem `-c` o wrangler pega a configuração do site na raiz).
 
 ---
 
