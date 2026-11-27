@@ -50,7 +50,7 @@ h2{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.015em;margin-bottom:12px}
 .card ul{list-style:none;margin-top:18px}
 .card li{padding:9px 0 9px 26px;border-top:1px solid var(--line);position:relative;color:#d6d5cf;font-size:16px}
 .card li::before{content:"";position:absolute;left:2px;top:17px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
-.videos{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.videos{max-width:880px;margin:0 auto}
 .videos video{width:100%;height:auto;aspect-ratio:848/478;background:#000;border:1px solid var(--line);border-radius:14px}
 .formula{margin-top:28px;background:linear-gradient(180deg,#1a160b,#141419);border:1px solid #4a3c14;border-radius:16px;padding:26px 30px}
 .formula strong{color:var(--gold2)}
@@ -64,7 +64,6 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
  .hero img{max-width:240px;grid-row:1}
  .flow{grid-template-columns:1fr 1fr}
  .cols{grid-template-columns:1fr}
- .videos{grid-template-columns:1fr}
 }
 @media(max-width:480px){.flow{grid-template-columns:1fr}}
 </style>
@@ -95,9 +94,6 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
    <h2>Conheça o quotewarmarket</h2>
    <p class="sub">Tudo em um só lugar, sem fronteiras.</p>
    <div class="videos">
-    <video controls playsinline preload="none" poster="https://media.quotewarmarket.com/video/vinheta.jpg" width="848" height="478" aria-label="Vinheta quotewarmarket.com">
-     <source src="https://media.quotewarmarket.com/video/vinheta.mp4" type="video/mp4">
-    </video>
     <video controls playsinline preload="none" poster="https://media.quotewarmarket.com/video/apresentacao.jpg" width="848" height="478" aria-label="Apresentação quotewarmarket.com">
      <source src="https://media.quotewarmarket.com/video/apresentacao.mp4" type="video/mp4">
     </video>
