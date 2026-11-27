@@ -153,7 +153,7 @@ pub fn def_painel_aprovacoes() -> Value {
             "additionalProperties": false,
             "required": ["status"],
             "properties": {
-                "status": {"type": ["string", "null"], "enum": ["pendente", "aprovado", "rejeitado", "liberado_automaticamente", null], "description": "null para todos."}
+                "status": {"type": "string", "enum": ["todos", "pendente", "aprovado", "rejeitado", "liberado_automaticamente"]}
             }
         }
     })
@@ -493,14 +493,18 @@ async fn solicitar_aprovacao<H: Http, S: ApprovalSink>(
 
 #[derive(Deserialize)]
 struct PainelIn {
-    status: Option<Decisao>,
+    status: String,
 }
 
 async fn painel<H: Http, S: ApprovalSink>(
     p: PainelIn,
     ctx: &ToolCtx<'_, H, S>,
 ) -> Result<Value, String> {
-    let lista = ctx.sink.listar(p.status).await?;
+    let filtro: Option<Decisao> = match p.status.as_str() {
+        "todos" => None,
+        s => Some(serde_json::from_value(json!(s)).map_err(|_| format!("status inválido: {s}"))?),
+    };
+    let lista = ctx.sink.listar(filtro).await?;
     let total_centavos: Cents = lista.iter().map(|a| a.valor_centavos.max(0)).sum();
     Ok(json!({
         "total": lista.len(),

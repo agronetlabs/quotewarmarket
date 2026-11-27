@@ -154,6 +154,24 @@ mod tests {
         }
     }
 
+    /// A API recusa `enum` junto com tipo união (ex.: ["string","null"]).
+    #[test]
+    fn no_enum_with_union_type() {
+        fn varre(v: &Value) {
+            if let Some(o) = v.as_object() {
+                if o.contains_key("enum") {
+                    assert!(o["type"].is_string(), "enum com tipo união: {v}");
+                }
+                o.values().for_each(varre);
+            } else if let Some(a) = v.as_array() {
+                a.iter().for_each(varre);
+            }
+        }
+        for p in Persona::TODAS {
+            p.tools().iter().for_each(varre);
+        }
+    }
+
     #[test]
     fn only_ceo_can_delegate() {
         let tem = |p: Persona| p.tools().iter().any(|t| t["name"] == "consultar_agente");
