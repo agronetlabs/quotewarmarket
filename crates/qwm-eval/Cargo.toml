@@ -1,0 +1,12 @@
+[package]
+name = "qwm-eval"
+version = "0.1.0"
+description = "Avaliação comparativa dos agentes: Claude x modelos do Workers AI, com os mesmos prompts e ferramentas"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+qwm-agents = { path = "../qwm-agents" }
+serde_json = "1"
+ureq = "3"

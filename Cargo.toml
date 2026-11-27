@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/qwm-core", "crates/qwm-agents", "crates/qwm-worker"]
+members = ["crates/qwm-core", "crates/qwm-agents", "crates/qwm-worker", "crates/qwm-eval"]
 
 [profile.release]
 opt-level = "s"
