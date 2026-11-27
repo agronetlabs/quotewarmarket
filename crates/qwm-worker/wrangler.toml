@@ -14,9 +14,21 @@ custom_domain = true
 name = "APROVACOES"
 class_name = "Aprovacoes"
 
+[[durable_objects.bindings]]
+name = "AUDITORIA"
+class_name = "Auditoria"
+
+[[durable_objects.bindings]]
+name = "MEMORIA"
+class_name = "Memoria"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Aprovacoes"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Auditoria", "Memoria"]
 
 [vars]
 # Alçadas em centavos. 0 = tudo vai para aprovação humana.

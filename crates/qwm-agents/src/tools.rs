@@ -4,8 +4,12 @@
 //! mas a entrada ainda é desserializada e validada aqui: erro vira
 //! `tool_result` com `is_error`, nunca pânico.
 
-use crate::gate::{self, Acao, Alcadas, ApprovalSink, Aprovacao, Decisao};
+use crate::Backend;
+use crate::audit::Evento;
+use crate::gate::{self, Acao, Alcadas, Aprovacao, Decisao};
 use crate::http::{Http, HttpRequest, Method};
+use crate::memoria::{self, Lembranca, MemoryStore};
+use crate::personas::Persona;
 use qwm_core::award::{Award, best_award, rank_full_basket};
 use qwm_core::normalize::NormalizeParams;
 use qwm_core::rfq::{Proposal, ProposalLine, Rfq, RfqItem};
@@ -18,11 +22,12 @@ use std::collections::BTreeMap;
 pub const PNCP_BASE: &str = "https://pncp.gov.br/api/consulta/v1";
 
 /// O que as ferramentas precisam do ambiente.
-pub struct ToolCtx<'a, H: Http, S: ApprovalSink> {
+pub struct ToolCtx<'a, H: Http, S: Backend> {
     pub http: &'a H,
     pub sink: &'a S,
     pub alcadas: Alcadas,
     pub agente: &'a str,
+    pub persona: Persona,
     pub pncp_base: &'a str,
 }
 
@@ -161,7 +166,7 @@ pub fn def_painel_aprovacoes() -> Value {
 
 // ---------- execução ----------
 
-pub async fn executar<H: Http, S: ApprovalSink>(
+pub async fn executar<H: Http, S: Backend>(
     nome: &str,
     input: &Value,
     ctx: &ToolCtx<'_, H, S>,
@@ -171,8 +176,133 @@ pub async fn executar<H: Http, S: ApprovalSink>(
         "buscar_licitacoes_pncp" => buscar_pncp(parse(input)?, ctx).await,
         "solicitar_aprovacao" => solicitar_aprovacao(parse(input)?, ctx).await,
         "painel_aprovacoes" => painel(parse(input)?, ctx).await,
+        "consultar_memoria" => consultar_memoria(parse(input)?, ctx).await,
+        "registrar_memoria" => registrar_memoria(parse(input)?, ctx).await,
         outro => Err(format!("ferramenta desconhecida: {outro}")),
     }
+}
+
+#[derive(Deserialize)]
+struct ConsultaIn {
+    consulta: String,
+    diretoria: String,
+}
+
+async fn consultar_memoria<H: Http, S: Backend>(
+    q: ConsultaIn,
+    ctx: &ToolCtx<'_, H, S>,
+) -> Result<Value, String> {
+    let permitidas = memoria::pode_ler(ctx.persona);
+    let alvo: Vec<String> = if q.diretoria == "todas" {
+        permitidas.iter().map(|s| s.to_string()).collect()
+    } else if permitidas.contains(&q.diretoria.as_str()) {
+        vec![q.diretoria.clone()]
+    } else {
+        return Err(format!(
+            "sem permissão para ler a diretoria {}",
+            q.diretoria
+        ));
+    };
+    let achadas = memoria::buscar(
+        MemoryStore::carregar(ctx.sink, &alvo).await?,
+        &q.consulta,
+        8,
+    );
+    Ok(json!({
+        "aviso": "Lembranças registradas por agentes e humanos. Confira a fonte antes de tratar como fato.",
+        "total": achadas.len(),
+        "lembrancas": achadas,
+    }))
+}
+
+#[derive(Deserialize)]
+struct RegistroMemIn {
+    diretoria: String,
+    tipo: String,
+    titulo: String,
+    conteudo: String,
+    fonte: String,
+}
+
+async fn registrar_memoria<H: Http, S: Backend>(
+    r: RegistroMemIn,
+    ctx: &ToolCtx<'_, H, S>,
+) -> Result<Value, String> {
+    if !memoria::pode_gravar(ctx.persona).contains(&r.diretoria.as_str()) {
+        return Err(format!(
+            "sem permissão para gravar na diretoria {}",
+            r.diretoria
+        ));
+    }
+    if !memoria::TIPOS.contains(&r.tipo.as_str()) {
+        return Err(format!("tipo inválido: {}", r.tipo));
+    }
+    if r.titulo.trim().is_empty() || r.conteudo.trim().is_empty() || r.conteudo.len() > 20_000 {
+        return Err("título e conteúdo são obrigatórios (conteúdo até 20 mil caracteres)".into());
+    }
+    if r.fonte.trim().is_empty() {
+        return Err("informe a fonte: ferramenta, documento ou quem informou".into());
+    }
+    let gravada = ctx
+        .sink
+        .gravar(Lembranca {
+            id: String::new(),
+            diretoria: r.diretoria,
+            tipo: r.tipo,
+            titulo: r.titulo,
+            conteudo: r.conteudo,
+            fonte: r.fonte,
+            autor: ctx.agente.to_string(),
+            criado_em_ms: 0.0,
+        })
+        .await?;
+    ctx.sink
+        .auditar(Evento {
+            tipo: "memoria".into(),
+            agente: ctx.agente.to_string(),
+            detalhes: json!({"id": gravada.id, "diretoria": gravada.diretoria, "tipo": gravada.tipo, "titulo": gravada.titulo}),
+        })
+        .await?;
+    Ok(
+        json!({"id": gravada.id, "diretoria": gravada.diretoria, "mensagem": "Registrado na memória."}),
+    )
+}
+
+pub fn def_consultar_memoria() -> Value {
+    json!({
+        "name": "consultar_memoria",
+        "description": "Busca na memória empresarial da QuoteWarmarket (fatos, decisões, documentos e lições registrados por agentes e pelo CEO humano). Use antes de responder sobre decisões passadas, fornecedores, políticas ou números da empresa. Você só vê as diretorias que tem permissão de ler.",
+        "strict": true,
+        "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["consulta", "diretoria"],
+            "properties": {
+                "consulta": {"type": "string", "description": "Palavras-chave."},
+                "diretoria": {"type": "string", "enum": ["todas", "geral", "licitacoes", "compras", "financeiro", "comercio_global", "compliance", "marketing", "tecnologia", "investimentos", "operacoes", "inteligencia_mercado"]}
+            }
+        }
+    })
+}
+
+pub fn def_registrar_memoria() -> Value {
+    json!({
+        "name": "registrar_memoria",
+        "description": "Grava uma lembrança na memória empresarial. Registre só o que tiver fonte: resultado de ferramenta, documento, ou algo que o CEO humano informou nesta conversa. Decisão só é registrada como 'decisao' se um humano decidiu. Você só grava nas diretorias permitidas.",
+        "strict": true,
+        "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["diretoria", "tipo", "titulo", "conteudo", "fonte"],
+            "properties": {
+                "diretoria": {"type": "string", "enum": ["geral", "licitacoes", "compras", "financeiro", "comercio_global", "compliance", "marketing", "tecnologia", "investimentos", "operacoes", "inteligencia_mercado"]},
+                "tipo": {"type": "string", "enum": ["fato", "decisao", "documento", "licao"]},
+                "titulo": {"type": "string"},
+                "conteudo": {"type": "string"},
+                "fonte": {"type": "string", "description": "Ex.: 'avaliar_cotacao em 27/11/2026', 'informado pelo CEO humano', número de controle PNCP."}
+            }
+        }
+    })
 }
 
 fn parse<T: for<'de> Deserialize<'de>>(v: &Value) -> Result<T, String> {
@@ -386,7 +516,7 @@ fn str_of(v: &Value, path: &[&str]) -> Value {
     cur.clone()
 }
 
-async fn buscar_pncp<H: Http, S: ApprovalSink>(
+async fn buscar_pncp<H: Http, S: Backend>(
     q: PncpIn,
     ctx: &ToolCtx<'_, H, S>,
 ) -> Result<Value, String> {
@@ -463,7 +593,7 @@ struct AprovacaoIn {
     detalhes: String,
 }
 
-async fn solicitar_aprovacao<H: Http, S: ApprovalSink>(
+async fn solicitar_aprovacao<H: Http, S: Backend>(
     a: AprovacaoIn,
     ctx: &ToolCtx<'_, H, S>,
 ) -> Result<Value, String> {
@@ -496,7 +626,7 @@ struct PainelIn {
     status: String,
 }
 
-async fn painel<H: Http, S: ApprovalSink>(
+async fn painel<H: Http, S: Backend>(
     p: PainelIn,
     ctx: &ToolCtx<'_, H, S>,
 ) -> Result<Value, String> {
@@ -520,6 +650,7 @@ async fn painel<H: Http, S: ApprovalSink>(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::gate::ApprovalSink;
     use crate::http::{HttpResponse, block_on};
     use std::cell::RefCell;
 
@@ -530,8 +661,79 @@ pub(crate) mod tests {
         }
     }
 
+    /// Fila (.0), memória (.1) e auditoria (.2) em memória, para os testes.
     #[derive(Default)]
-    pub struct MemSink(pub RefCell<Vec<Aprovacao>>);
+    pub struct MemSink(
+        pub RefCell<Vec<Aprovacao>>,
+        pub RefCell<Vec<Lembranca>>,
+        pub RefCell<Vec<Evento>>,
+    );
+    impl MemoryStore for MemSink {
+        async fn gravar(&self, mut l: Lembranca) -> Result<Lembranca, String> {
+            let mut v = self.1.borrow_mut();
+            l.id = format!("mem_{}", v.len() + 1);
+            l.criado_em_ms = v.len() as f64;
+            v.push(l.clone());
+            Ok(l)
+        }
+        async fn carregar(&self, d: &[String]) -> Result<Vec<Lembranca>, String> {
+            Ok(self
+                .1
+                .borrow()
+                .iter()
+                .filter(|l| d.contains(&l.diretoria))
+                .cloned()
+                .collect())
+        }
+    }
+    impl crate::audit::Auditor for MemSink {
+        async fn auditar(&self, e: Evento) -> Result<(), String> {
+            self.2.borrow_mut().push(e);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn memory_respects_permissions() {
+        let (h, s) = (NoHttp, MemSink::default());
+        let lucas = ctx_p(&h, &s, Persona::Procurement);
+        let camila = ctx_p(&h, &s, Persona::Licitacoes);
+        let reg = |d: &str| json!({"diretoria": d, "tipo": "fato", "titulo": "Frete Alfa", "conteudo": "Alfa cobra frete de R$ 150", "fonte": "avaliar_cotacao"});
+        assert!(block_on(executar("registrar_memoria", &reg("compras"), &lucas)).is_ok());
+        let negado =
+            block_on(executar("registrar_memoria", &reg("financeiro"), &lucas)).unwrap_err();
+        assert!(negado.contains("sem permissão"));
+        // Camila não lê compras
+        assert!(
+            block_on(executar(
+                "consultar_memoria",
+                &json!({"consulta": "frete", "diretoria": "compras"}),
+                &camila
+            ))
+            .is_err()
+        );
+        let r = block_on(executar(
+            "consultar_memoria",
+            &json!({"consulta": "frete", "diretoria": "todas"}),
+            &camila,
+        ))
+        .unwrap();
+        assert_eq!(r["total"], 0);
+        // Lucas acha o que gravou
+        let r = block_on(executar(
+            "consultar_memoria",
+            &json!({"consulta": "frete", "diretoria": "todas"}),
+            &lucas,
+        ))
+        .unwrap();
+        assert_eq!(r["lembrancas"][0]["autor"], "teste");
+        // gravação auditada
+        assert_eq!(s.2.borrow()[0].tipo, "memoria");
+        // fonte obrigatória
+        let sem_fonte = json!({"diretoria": "compras", "tipo": "fato", "titulo": "x", "conteudo": "y", "fonte": " "});
+        assert!(block_on(executar("registrar_memoria", &sem_fonte, &lucas)).is_err());
+    }
+
     impl ApprovalSink for MemSink {
         async fn registrar(&self, mut p: Aprovacao) -> Result<Aprovacao, String> {
             let mut v = self.0.borrow_mut();
@@ -577,11 +779,16 @@ pub(crate) mod tests {
     }
 
     fn ctx<'a, H: Http>(h: &'a H, s: &'a MemSink) -> ToolCtx<'a, H, MemSink> {
+        ctx_p(h, s, Persona::Procurement)
+    }
+
+    fn ctx_p<'a, H: Http>(h: &'a H, s: &'a MemSink, persona: Persona) -> ToolCtx<'a, H, MemSink> {
         ToolCtx {
             http: h,
             sink: s,
             alcadas: Alcadas::default(),
             agente: "teste",
+            persona,
             pncp_base: PNCP_BASE,
         }
     }

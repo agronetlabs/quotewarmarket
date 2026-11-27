@@ -7,7 +7,9 @@
 //!   (blocos de thinking e de fallback incluídos).
 //! - Todos os resultados de ferramenta de uma volta vão numa única mensagem.
 
-use crate::gate::{Alcadas, ApprovalSink};
+use crate::Backend;
+use crate::audit::{Evento, custo_nano_usd};
+use crate::gate::Alcadas;
 use crate::http::{Http, HttpRequest, Method};
 use crate::personas::Persona;
 use crate::tools::{PNCP_BASE, ToolCtx, executar};
@@ -49,9 +51,14 @@ impl AgentConfig {
 #[derive(Debug, Clone, PartialEq)]
 pub enum AgentError {
     Http(String),
-    Api { status: u16, body: String },
+    Api {
+        status: u16,
+        body: String,
+    },
     BadResponse(String),
     TooManyTurns(usize),
+    /// A trilha de auditoria não gravou: o agente para em vez de seguir sem registro.
+    Auditoria(String),
 }
 
 impl std::fmt::Display for AgentError {
@@ -61,6 +68,9 @@ impl std::fmt::Display for AgentError {
             AgentError::Api { status, body } => write!(f, "API respondeu {status}: {body}"),
             AgentError::BadResponse(e) => write!(f, "resposta inesperada da API: {e}"),
             AgentError::TooManyTurns(n) => write!(f, "o agente passou de {n} voltas sem concluir"),
+            AgentError::Auditoria(e) => {
+                write!(f, "auditoria indisponível, operação interrompida: {e}")
+            }
         }
     }
 }
@@ -76,6 +86,8 @@ pub struct AgentOutcome {
     pub chamadas_de_ferramenta: usize,
     pub input_tokens: u64,
     pub output_tokens: u64,
+    /// Custo total em nanodólares, incluindo especialistas acionados.
+    pub custo_nano_usd: u64,
 }
 
 fn body(cfg: &AgentConfig, persona: Persona, messages: &[Value]) -> Value {
@@ -101,12 +113,12 @@ fn texto(content: &[Value]) -> String {
 
 /// O CEO aciona um especialista numa conversa nova. Especialistas não delegam,
 /// então a recursão tem profundidade 1.
-async fn delegar<H: Http, S: ApprovalSink>(
+async fn delegar<H: Http, S: Backend>(
     cfg: &AgentConfig,
     input: &Value,
     http: &H,
     sink: &S,
-) -> Result<(Value, u64, u64), String> {
+) -> Result<(Value, u64, u64, u64), String> {
     let agente = input["agente"].as_str().unwrap_or("");
     let pedido = input["pedido"].as_str().unwrap_or("").trim();
     let sub = Persona::from_slug(agente)
@@ -123,11 +135,24 @@ async fn delegar<H: Http, S: ApprovalSink>(
         json!({"agente": sub.nome(), "resposta": o.resposta, "stop_reason": o.stop_reason}),
         o.input_tokens,
         o.output_tokens,
+        o.custo_nano_usd,
     ))
 }
 
+fn resumo(v: &Value, max: usize) -> String {
+    let s = v.to_string();
+    if s.len() <= max {
+        return s;
+    }
+    let mut corte = max;
+    while !s.is_char_boundary(corte) {
+        corte -= 1;
+    }
+    format!("{}…", &s[..corte])
+}
+
 /// Roda o agente a partir de uma conversa (a última mensagem deve ser do usuário).
-pub async fn run_agent<H: Http, S: ApprovalSink>(
+pub async fn run_agent<H: Http, S: Backend>(
     cfg: &AgentConfig,
     persona: Persona,
     mut messages: Vec<Value>,
@@ -139,9 +164,11 @@ pub async fn run_agent<H: Http, S: ApprovalSink>(
         sink,
         alcadas: cfg.alcadas,
         agente: persona.slug(),
+        persona,
         pncp_base: &cfg.pncp_base,
     };
-    let (mut calls, mut tin, mut tout) = (0, 0u64, 0u64);
+    let (mut calls, mut tin, mut tout, mut custo) = (0, 0u64, 0u64, 0u64);
+    let auditar = |e: Evento| async move { sink.auditar(e).await.map_err(AgentError::Auditoria) };
 
     for _ in 0..cfg.max_turns {
         let req = HttpRequest {
@@ -157,6 +184,12 @@ pub async fn run_agent<H: Http, S: ApprovalSink>(
         };
         let resp = http.send(req).await.map_err(AgentError::Http)?;
         if resp.status != 200 {
+            auditar(Evento {
+                tipo: "chamada_modelo".into(),
+                agente: persona.slug().into(),
+                detalhes: json!({"modelo": cfg.model, "erro_http": resp.status}),
+            })
+            .await?;
             return Err(AgentError::Api {
                 status: resp.status,
                 body: resp.body,
@@ -177,6 +210,21 @@ pub async fn run_agent<H: Http, S: ApprovalSink>(
             .cloned()
             .ok_or_else(|| AgentError::BadResponse("sem content".into()))?;
         let stop = msg["stop_reason"].as_str().unwrap_or("").to_string();
+        let modelo_servido = msg["model"].as_str().unwrap_or(&cfg.model).to_string();
+        let custo_chamada = custo_nano_usd(&modelo_servido, &msg["usage"]);
+        custo += custo_chamada.unwrap_or(0);
+        auditar(Evento {
+            tipo: "chamada_modelo".into(),
+            agente: persona.slug().into(),
+            detalhes: json!({
+                "modelo": modelo_servido,
+                "stop_reason": stop,
+                "uso": msg["usage"],
+                "custo_nano_usd": custo_chamada,
+                "id_mensagem": msg["id"],
+            }),
+        })
+        .await?;
         messages.push(json!({"role": "assistant", "content": content}));
 
         if stop != "tool_use" {
@@ -193,6 +241,7 @@ pub async fn run_agent<H: Http, S: ApprovalSink>(
                 chamadas_de_ferramenta: calls,
                 input_tokens: tin,
                 output_tokens: tout,
+                custo_nano_usd: custo,
             });
         }
 
@@ -203,9 +252,10 @@ pub async fn run_agent<H: Http, S: ApprovalSink>(
             let nome = b["name"].as_str().unwrap_or("");
             let saida = if nome == "consultar_agente" && persona == Persona::Ceo {
                 match delegar(cfg, &b["input"], http, sink).await {
-                    Ok((v, i, o)) => {
+                    Ok((v, i, o, c)) => {
                         tin += i;
                         tout += o;
+                        custo += c;
                         Ok(v)
                     }
                     Err(e) => Err(e),
@@ -213,6 +263,17 @@ pub async fn run_agent<H: Http, S: ApprovalSink>(
             } else {
                 executar(nome, &b["input"], &ctx).await
             };
+            auditar(Evento {
+                tipo: "ferramenta".into(),
+                agente: persona.slug().into(),
+                detalhes: json!({
+                    "nome": nome,
+                    "ok": saida.is_ok(),
+                    "entrada": resumo(&b["input"], 2_000),
+                    "erro": saida.as_ref().err(),
+                }),
+            })
+            .await?;
             let r = match saida {
                 Ok(v) => {
                     json!({"type": "tool_result", "tool_use_id": id, "content": v.to_string()})
@@ -310,6 +371,21 @@ mod tests {
         assert_eq!(out.chamadas_de_ferramenta, 1);
         assert_eq!((out.input_tokens, out.output_tokens), (30, 12));
         assert_eq!(sink.0.borrow().len(), 1);
+
+        // auditoria: chamada, ferramenta, chamada; custo pela tabela do Opus 5.5
+        let ev = sink.2.borrow();
+        let tipos: Vec<&str> = ev.iter().map(|e| e.tipo.as_str()).collect();
+        assert_eq!(
+            tipos,
+            vec!["chamada_modelo", "ferramenta", "chamada_modelo"]
+        );
+        assert_eq!(ev[1].detalhes["nome"], "solicitar_aprovacao");
+        assert_eq!(ev[1].detalhes["ok"], true);
+        assert!(ev.iter().all(|e| e.agente == "procurement"));
+        assert_eq!(
+            out.custo_nano_usd,
+            (10 * 4_000 + 5 * 20_000) + (20 * 4_000 + 7 * 20_000)
+        );
 
         // segundo pedido leva o assistente inteiro (thinking incluso) e o tool_result
         let p = http.pedidos.borrow();
@@ -475,6 +551,49 @@ mod tests {
         ))
         .unwrap();
         assert_eq!(http.pedidos.borrow().len(), 2); // não abriu sub-agente
+    }
+
+    /// Se a auditoria falhar, o agente para em vez de seguir sem registro.
+    #[test]
+    fn audit_failure_stops_the_agent() {
+        struct SemAuditoria(MemSink);
+        impl crate::gate::ApprovalSink for SemAuditoria {
+            async fn registrar(&self, p: crate::Aprovacao) -> Result<crate::Aprovacao, String> {
+                self.0.registrar(p).await
+            }
+            async fn listar(
+                &self,
+                f: Option<crate::Decisao>,
+            ) -> Result<Vec<crate::Aprovacao>, String> {
+                self.0.listar(f).await
+            }
+        }
+        impl crate::memoria::MemoryStore for SemAuditoria {
+            async fn gravar(&self, l: crate::Lembranca) -> Result<crate::Lembranca, String> {
+                self.0.gravar(l).await
+            }
+            async fn carregar(&self, d: &[String]) -> Result<Vec<crate::Lembranca>, String> {
+                self.0.carregar(d).await
+            }
+        }
+        impl crate::audit::Auditor for SemAuditoria {
+            async fn auditar(&self, _: Evento) -> Result<(), String> {
+                Err("fora do ar".into())
+            }
+        }
+        let http = Script::new(vec![(
+            200,
+            json!({"stop_reason": "end_turn", "content": [{"type": "text", "text": "ok"}]}),
+        )]);
+        let e = block_on(run_agent(
+            &AgentConfig::new("k"),
+            Persona::Procurement,
+            user("x"),
+            &http,
+            &SemAuditoria(MemSink::default()),
+        ))
+        .unwrap_err();
+        assert!(matches!(e, AgentError::Auditoria(_)));
     }
 
     #[test]

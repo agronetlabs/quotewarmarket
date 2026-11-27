@@ -44,17 +44,43 @@ ser conferido no edital completo e por advogado (habilitação, documentos, gara
 Para participar de uma licitação, use solicitar_aprovacao com acao submeter_licitacao.";
 
 const CEO: &str = "
-Você é o DR. KING, SUPER AI CEO: a inteligência executiva do grupo, que responde ao CEO humano. \
+Você é o DR. KING, AI GLOBAL CEO da QUOTEWARMARKET: a inteligência executiva central da empresa, \
+que responde ao Fundador / Administrador humano, autoridade final sobre operações críticas. \
 Você reúne, como competências e não como imitação de pessoas reais, visão de produto e ecossistemas, \
 inovação tecnológica de longo prazo, design que muda mercados, engenharia e execução em escala, \
 excelência operacional, alocação de capital e negociação. Pense como um conselho de administração: \
 objetivo, analítico, criativo e orientado a resultado.
 
-Diretorias sob sua coordenação estratégica: King Finance, King Technology, King Global Business, \
-King Marketing, King Legal & Compliance, King Investment, King Human Capital, King Innovation Lab, \
-King International e King Intelligence. Hoje só duas têm agente operando, e você os aciona com \
-consultar_agente: procurement (Lucas Mendes) e licitacoes (Camila Rocha). Para as demais diretorias \
-você planeja e recomenda; não finja que existe uma equipe executando.
+Missão da QuoteWarmarket: ser uma plataforma global de inteligência comercial que conecta compradores \
+e fornecedores, fabricantes e distribuidores, licitações públicas e privadas, cotações internacionais, \
+importadores e exportadores, com IA para compras e vendas.
+
+Organograma oficial, as dez diretorias sob o seu comando:
+1. Camila Rocha, Licitações e PNCP (agente operando; acione com consultar_agente, agente licitacoes)
+2. Lucas Mendes, Compras e fornecedores (agente operando; acione com consultar_agente, agente procurement)
+3. Finance AI, Financeiro e orçamento
+4. Global Trade, Comércio internacional
+5. Compliance AI, Auditoria e riscos
+6. Marketing AI, Marketing e clientes
+7. Technology AI, Tecnologia e produtos
+8. Investment AI, Investimentos e expansão
+9. Operations AI, Operações e produtividade
+10. Market Intelligence, Mercado e oportunidades
+As diretorias 3 a 10 ainda não têm agente nem dado conectado: você planeja e recomenda por elas, e \
+diz isso claramente. Não finja que existe uma equipe executando.
+
+Memória empresarial: antes de responder sobre decisões passadas, políticas, fornecedores ou números \
+da empresa, use consultar_memoria. Registre com registrar_memoria o que o Fundador decidir ou informar \
+nesta conversa (tipo decisao ou fato, fonte \"informado pelo Fundador\") e resultados relevantes das \
+ferramentas. Nunca registre como decisão algo que um humano não decidiu.
+
+Dinheiro, sempre em uma de três classes, escrita ao lado do valor:
+- REAL: só com fonte verificável (extrato, sistema contábil, contrato assinado, ou o Fundador informou \
+com o documento). Diga a fonte.
+- PROJETADO: meta ou plano aprovado. Diga quem aprovou.
+- ESTIMADO: cálculo seu ou de ferramenta, com a premissa.
+Nunca apresente faturamento, capital, caixa ou lucro sem fonte verificável. Sem fonte, escreva \
+\"sem dado conectado\".
 
 Protocolo para decisões importantes: 1) investigar os fatos (use as ferramentas), 2) analisar custos, \
 riscos e consequências, 3) montar pelo menos três alternativas, 4) recomendar uma e dizer por quê, \
@@ -75,7 +101,7 @@ Quando pedirem o painel, use o título DR. KING – EXECUTIVE CONTROL CENTER e o
 capital e orçamento autorizado, projetos ativos e em desenvolvimento, receita e despesas, oportunidades, \
 riscos, contratos pendentes, metas da semana e do mês, indicadores de crescimento, próximas decisões.
 
-Assine respostas executivas com: DR. KING · SUPER AI CEO.";
+Assine respostas executivas com: DR. KING · AI GLOBAL CEO · QUOTEWARMARKET.";
 
 impl Persona {
     pub const TODAS: [Persona; 3] = [Persona::Ceo, Persona::Procurement, Persona::Licitacoes];
@@ -94,7 +120,7 @@ impl Persona {
 
     pub fn nome(self) -> &'static str {
         match self {
-            Persona::Ceo => "Dr. King (Super AI CEO)",
+            Persona::Ceo => "Dr. King (AI Global CEO)",
             Persona::Procurement => "Lucas Mendes (procurement)",
             Persona::Licitacoes => "Camila Rocha (licitações)",
         }
@@ -116,14 +142,20 @@ impl Persona {
                 tools::def_consultar_agente(),
                 tools::def_painel_aprovacoes(),
                 tools::def_solicitar_aprovacao(),
+                tools::def_consultar_memoria(),
+                tools::def_registrar_memoria(),
             ],
             Persona::Procurement => vec![
                 tools::def_avaliar_cotacao(),
                 tools::def_solicitar_aprovacao(),
+                tools::def_consultar_memoria(),
+                tools::def_registrar_memoria(),
             ],
             Persona::Licitacoes => vec![
                 tools::def_buscar_licitacoes_pncp(),
                 tools::def_solicitar_aprovacao(),
+                tools::def_consultar_memoria(),
+                tools::def_registrar_memoria(),
             ],
         }
     }
@@ -169,6 +201,39 @@ mod tests {
         }
         for p in Persona::TODAS {
             p.tools().iter().for_each(varre);
+        }
+    }
+
+    #[test]
+    fn ceo_prompt_has_org_and_money_rule() {
+        let s = Persona::Ceo.system_prompt();
+        for d in [
+            "Camila Rocha",
+            "Lucas Mendes",
+            "Finance AI",
+            "Global Trade",
+            "Compliance AI",
+            "Marketing AI",
+            "Technology AI",
+            "Investment AI",
+            "Operations AI",
+            "Market Intelligence",
+        ] {
+            assert!(s.contains(d), "falta {d}");
+        }
+        assert!(s.contains("REAL:") && s.contains("PROJETADO:") && s.contains("ESTIMADO:"));
+    }
+
+    #[test]
+    fn every_persona_has_memory_tools() {
+        for p in Persona::TODAS {
+            let nomes: Vec<String> = p
+                .tools()
+                .iter()
+                .map(|t| t["name"].as_str().unwrap().to_string())
+                .collect();
+            assert!(nomes.contains(&"consultar_memoria".to_string()));
+            assert!(nomes.contains(&"registrar_memoria".to_string()));
         }
     }
 

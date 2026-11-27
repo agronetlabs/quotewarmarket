@@ -4,18 +4,31 @@
 //! - `POST /api/agentes/{ceo|procurement|licitacoes}` `{ "mensagem": "...", "historico": [...]? }`
 //! - `GET  /api/aprovacoes?status=pendente`
 //! - `POST /api/aprovacoes/{id}/decisao` `{ "decisao": "aprovado"|"rejeitado", "por": "nome" }`
+//! - `GET  /api/auditoria?depois=0&limite=100`
+//! - `GET  /api/auditoria/verificar`
+//! - `GET  /api/custos`
+//! - `GET  /api/memoria?consulta=...&diretoria=todas`
+//! - `POST /api/memoria` `{ diretoria, tipo, titulo, conteudo, fonte }` (autor: humano)
 //!
 //! Segredos: `ANTHROPIC_API_KEY`, `QWM_ADMIN_TOKEN`. Sem o token configurado,
 //! tudo é recusado (falha fechada).
 
+use qwm_agents::audit::{Auditor, Evento};
 use qwm_agents::http::{Http, HttpRequest, HttpResponse, Method as HMethod};
-use qwm_agents::{AgentConfig, Alcadas, ApprovalSink, Aprovacao, Decisao, Persona, run_agent};
+use qwm_agents::memoria::{self as mem, MemoryStore};
+use qwm_agents::{
+    AgentConfig, Alcadas, ApprovalSink, Aprovacao, Decisao, Lembranca, Persona, run_agent,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use worker::*;
 
 mod aprovacoes;
+mod auditoria;
+mod memoria;
 pub use aprovacoes::Aprovacoes;
+pub use auditoria::Auditoria;
+pub use memoria::Memoria;
 
 struct FetchHttp;
 
@@ -45,22 +58,30 @@ impl Http for FetchHttp {
     }
 }
 
-/// Grava pedidos no Durable Object da fila de aprovação.
+/// Fila de aprovação, memória e auditoria, cada uma no seu Durable Object.
 struct DoSink<'a>(&'a Env);
+
+async fn do_json<T: for<'de> Deserialize<'de>>(
+    env: &Env,
+    binding: &str,
+    path: &str,
+    method: Method,
+    body: Option<String>,
+) -> std::result::Result<T, String> {
+    let mut resp = do_fetch(env, binding, path, method, body)
+        .await
+        .map_err(|e| e.to_string())?;
+    if resp.status_code() != 200 {
+        let t = resp.text().await.unwrap_or_default();
+        return Err(format!("{binding} respondeu {}: {t}", resp.status_code()));
+    }
+    resp.json::<T>().await.map_err(|e| e.to_string())
+}
 
 impl ApprovalSink for DoSink<'_> {
     async fn registrar(&self, pedido: Aprovacao) -> std::result::Result<Aprovacao, String> {
         let body = serde_json::to_string(&pedido).map_err(|e| e.to_string())?;
-        let mut resp = do_fetch(self.0, "/registrar", Method::Post, Some(body))
-            .await
-            .map_err(|e| e.to_string())?;
-        if resp.status_code() != 200 {
-            return Err(format!(
-                "fila de aprovação respondeu {}",
-                resp.status_code()
-            ));
-        }
-        resp.json::<Aprovacao>().await.map_err(|e| e.to_string())
+        do_json(self.0, "APROVACOES", "/registrar", Method::Post, Some(body)).await
     }
 
     async fn listar(&self, filtro: Option<Decisao>) -> std::result::Result<Vec<Aprovacao>, String> {
@@ -74,24 +95,56 @@ impl ApprovalSink for DoSink<'_> {
             ),
             None => String::new(),
         };
-        let mut resp = do_fetch(self.0, &format!("/listar{q}"), Method::Get, None)
-            .await
-            .map_err(|e| e.to_string())?;
         #[derive(Deserialize)]
         struct Lista {
             aprovacoes: Vec<Aprovacao>,
         }
-        Ok(resp
-            .json::<Lista>()
-            .await
-            .map_err(|e| e.to_string())?
-            .aprovacoes)
+        let l: Lista = do_json(
+            self.0,
+            "APROVACOES",
+            &format!("/listar{q}"),
+            Method::Get,
+            None,
+        )
+        .await?;
+        Ok(l.aprovacoes)
     }
 }
 
-async fn do_fetch(env: &Env, path: &str, method: Method, body: Option<String>) -> Result<Response> {
+impl MemoryStore for DoSink<'_> {
+    async fn gravar(&self, l: Lembranca) -> std::result::Result<Lembranca, String> {
+        let body = serde_json::to_string(&l).map_err(|e| e.to_string())?;
+        do_json(self.0, "MEMORIA", "/gravar", Method::Post, Some(body)).await
+    }
+
+    async fn carregar(&self, diretorias: &[String]) -> std::result::Result<Vec<Lembranca>, String> {
+        #[derive(Deserialize)]
+        struct Lista {
+            lembrancas: Vec<Lembranca>,
+        }
+        let body = json!({"diretorias": diretorias}).to_string();
+        let l: Lista = do_json(self.0, "MEMORIA", "/carregar", Method::Post, Some(body)).await?;
+        Ok(l.lembrancas)
+    }
+}
+
+impl Auditor for DoSink<'_> {
+    async fn auditar(&self, e: Evento) -> std::result::Result<(), String> {
+        let body = serde_json::to_string(&e).map_err(|e| e.to_string())?;
+        let _: Value = do_json(self.0, "AUDITORIA", "/registrar", Method::Post, Some(body)).await?;
+        Ok(())
+    }
+}
+
+async fn do_fetch(
+    env: &Env,
+    binding: &str,
+    path: &str,
+    method: Method,
+    body: Option<String>,
+) -> Result<Response> {
     let stub = env
-        .durable_object("APROVACOES")?
+        .durable_object(binding)?
         .id_from_name("global")?
         .get_stub()?;
     let mut init = RequestInit::new();
@@ -99,7 +152,7 @@ async fn do_fetch(env: &Env, path: &str, method: Method, body: Option<String>) -
     if let Some(b) = body {
         init.with_body(Some(b.into()));
     }
-    let req = Request::new_with_init(&format!("https://aprovacoes{path}"), &init)?;
+    let req = Request::new_with_init(&format!("https://interno{path}"), &init)?;
     stub.fetch_with_request(req).await
 }
 
@@ -179,6 +232,7 @@ async fn agente(mut req: Request, env: &Env, slug: &str) -> Result<Response> {
             "stop_reason": o.stop_reason,
             "chamadas_de_ferramenta": o.chamadas_de_ferramenta,
             "uso": {"input_tokens": o.input_tokens, "output_tokens": o.output_tokens},
+            "custo": {"nano_usd": o.custo_nano_usd, "usd": qwm_agents::audit::usd(o.custo_nano_usd)},
             "historico": o.messages,
         })),
         Err(e) => {
@@ -188,12 +242,127 @@ async fn agente(mut req: Request, env: &Env, slug: &str) -> Result<Response> {
     }
 }
 
+/// Repassa a resposta de um Durable Object como está.
+async fn repassar(env: &Env, binding: &str, path: &str) -> Result<Response> {
+    do_fetch(env, binding, path, Method::Get, None).await
+}
+
+async fn decidir(mut req: Request, env: &Env, id: &str) -> Result<Response> {
+    let body = req.text().await?;
+    let mut resp = do_fetch(
+        env,
+        "APROVACOES",
+        &format!("/decidir/{id}"),
+        Method::Post,
+        Some(body),
+    )
+    .await?;
+    let status = resp.status_code();
+    let texto = resp.text().await?;
+    if status == 200 {
+        let v: Value = serde_json::from_str(&texto).unwrap_or(Value::Null);
+        let ev = Evento {
+            tipo: "aprovacao".into(),
+            agente: "humano".into(),
+            detalhes: json!({"id": id, "decisao": v["decisao"], "por": v["decidido_por"], "acao": v["acao"], "valor_centavos": v["valor_centavos"]}),
+        };
+        if let Err(e) = DoSink(env).auditar(ev).await {
+            return erro(
+                500,
+                &format!("decisão registrada na fila, mas a auditoria falhou: {e}"),
+            );
+        }
+    }
+    Ok(Response::ok(texto)?
+        .with_status(status)
+        .with_headers(Headers::from_iter([("content-type", "application/json")])))
+}
+
+async fn memoria_consultar(req: &Request, env: &Env) -> Result<Response> {
+    let url = req.url()?;
+    let q = |k: &str| {
+        url.query_pairs()
+            .find(|(a, _)| a == k)
+            .map(|(_, v)| v.to_string())
+    };
+    let consulta = q("consulta").unwrap_or_default();
+    let dir = q("diretoria").unwrap_or_else(|| "todas".into());
+    let alvo: Vec<String> = if dir == "todas" {
+        mem::DIRETORIAS.iter().map(|s| s.to_string()).collect()
+    } else if mem::DIRETORIAS.contains(&dir.as_str()) {
+        vec![dir]
+    } else {
+        return erro(400, "diretoria inválida");
+    };
+    match DoSink(env).carregar(&alvo).await {
+        Ok(todas) => Response::from_json(&json!({"lembrancas": mem::buscar(todas, &consulta, 50)})),
+        Err(e) => erro(502, &e),
+    }
+}
+
+#[derive(Deserialize)]
+struct MemoriaHumanaIn {
+    diretoria: String,
+    tipo: String,
+    titulo: String,
+    conteudo: String,
+    fonte: String,
+}
+
+async fn memoria_gravar(mut req: Request, env: &Env) -> Result<Response> {
+    let Ok(m) = req.json::<MemoriaHumanaIn>().await else {
+        return erro(
+            400,
+            "corpo deve ter diretoria, tipo, titulo, conteudo e fonte",
+        );
+    };
+    if !mem::TIPOS.contains(&m.tipo.as_str())
+        || m.titulo.trim().is_empty()
+        || m.conteudo.trim().is_empty()
+        || m.fonte.trim().is_empty()
+    {
+        return erro(400, "tipo inválido ou campo vazio");
+    }
+    let sink = DoSink(env);
+    let l = Lembranca {
+        id: String::new(),
+        diretoria: m.diretoria,
+        tipo: m.tipo,
+        titulo: m.titulo,
+        conteudo: m.conteudo,
+        fonte: m.fonte,
+        autor: "humano".into(),
+        criado_em_ms: 0.0,
+    };
+    let gravada = match sink.gravar(l).await {
+        Ok(g) => g,
+        Err(e) => return erro(400, &e),
+    };
+    let ev = Evento {
+        tipo: "memoria".into(),
+        agente: "humano".into(),
+        detalhes: json!({"id": gravada.id, "diretoria": gravada.diretoria, "tipo": gravada.tipo, "titulo": gravada.titulo}),
+    };
+    if let Err(e) = sink.auditar(ev).await {
+        return erro(
+            500,
+            &format!("lembrança gravada, mas a auditoria falhou: {e}"),
+        );
+    }
+    Response::from_json(&gravada)
+}
+
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     if !autorizado(&req, &env) {
         return erro(401, "não autorizado");
     }
     let path = req.path();
+    let query = req
+        .url()?
+        .query()
+        .map(|q| format!("?{q}"))
+        .unwrap_or_default();
     let partes: Vec<&str> = path.trim_matches('/').split('/').collect();
     match (req.method(), partes.as_slice()) {
         (Method::Post, ["api", "agentes", slug]) => {
@@ -201,19 +370,21 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             agente(req, &env, &slug).await
         }
         (Method::Get, ["api", "aprovacoes"]) => {
-            let q = req
-                .url()?
-                .query()
-                .map(|q| format!("?{q}"))
-                .unwrap_or_default();
-            do_fetch(&env, &format!("/listar{q}"), Method::Get, None).await
+            repassar(&env, "APROVACOES", &format!("/listar{query}")).await
         }
         (Method::Post, ["api", "aprovacoes", id, "decisao"]) => {
             let id = id.to_string();
-            let mut req = req;
-            let body = req.text().await?;
-            do_fetch(&env, &format!("/decidir/{id}"), Method::Post, Some(body)).await
+            decidir(req, &env, &id).await
         }
+        (Method::Get, ["api", "auditoria"]) => {
+            repassar(&env, "AUDITORIA", &format!("/listar{query}")).await
+        }
+        (Method::Get, ["api", "auditoria", "verificar"]) => {
+            repassar(&env, "AUDITORIA", "/verificar").await
+        }
+        (Method::Get, ["api", "custos"]) => repassar(&env, "AUDITORIA", "/custos").await,
+        (Method::Get, ["api", "memoria"]) => memoria_consultar(&req, &env).await,
+        (Method::Post, ["api", "memoria"]) => memoria_gravar(req, &env).await,
         _ => erro(404, "rota não encontrada"),
     }
 }
