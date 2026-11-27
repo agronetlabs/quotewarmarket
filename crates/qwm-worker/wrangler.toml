@@ -1,0 +1,28 @@
+name = "quotewarmarket-agentes"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-27"
+account_id = "527a55fc660b1d91982b930f1db100d4"
+
+[build]
+command = "worker-build --release"
+
+[[routes]]
+pattern = "agentes.quotewarmarket.com"
+custom_domain = true
+
+[[durable_objects.bindings]]
+name = "APROVACOES"
+class_name = "Aprovacoes"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Aprovacoes"]
+
+[vars]
+# Alçadas em centavos. 0 = tudo vai para aprovação humana.
+QWM_ALCADA_LANCE_CENTAVOS = "0"
+QWM_ALCADA_ADJUDICACAO_CENTAVOS = "0"
+
+# Segredos (configurar com `bunx wrangler@4.164.0 secret put NOME`):
+#   ANTHROPIC_API_KEY
+#   QWM_ADMIN_TOKEN

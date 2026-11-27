@@ -1,6 +1,11 @@
 [workspace]
 resolver = "3"
-members = ["crates/qwm-core"]
+members = ["crates/qwm-core", "crates/qwm-agents", "crates/qwm-worker"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
 
 [workspace.package]
 edition = "2024"

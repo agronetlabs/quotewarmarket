@@ -1,0 +1,11 @@
+[package]
+name = "qwm-agents"
+version = "0.1.0"
+description = "Agentes de IA do quotewarmarket.com: loop da API da Claude, ferramentas e portão de aprovação humana"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+qwm-core = { path = "../qwm-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
