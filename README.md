@@ -7,6 +7,7 @@ Este repositório tem três partes:
 | Parte | Onde | O que é |
 |---|---|---|
 | Site | `public/` + `wrangler.jsonc` | Página institucional em https://quotewarmarket.com |
+| Mídia | Bucket R2 `quotewarmarket-media` | Vídeos e capas em https://media.quotewarmarket.com (fora do git; originais em `OneDrive\quoteawarmarket`) |
 | Motor de integração | `crates/qwm-core` | Regras de negócio entre compradores e fornecedores, em Rust puro e determinístico |
 | Agentes de IA | `crates/qwm-agents` + `crates/qwm-worker` | Dr. King (CEO de IA), Lucas (procurement) e Camila (licitações), rodando num Worker da Cloudflare com fila de aprovação humana |
 
