@@ -46,6 +46,14 @@ new_sqlite_classes = ["Oportunidades"]
 tag = "v4"
 new_sqlite_classes = ["Ofertas"]
 
+[[durable_objects.bindings]]
+name = "METAS"
+class_name = "Metas"
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["Metas"]
+
 # 0 9 * * *  varredura diária do PNCP (06:00 de Brasília)
 # 0 * * * *  esteira do Facebook: publica (ou simula) a próxima oferta aprovada
 [triggers]

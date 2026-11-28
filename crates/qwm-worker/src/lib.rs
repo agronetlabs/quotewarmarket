@@ -1,7 +1,9 @@
 //! Worker `quotewarmarket-agentes`.
 //!
 //! Rotas (todas exigem `Authorization: Bearer <QWM_ADMIN_TOKEN>`):
-//! - `POST /api/agentes/{ceo|procurement|licitacoes}` `{ "mensagem": "...", "historico": [...]? }`
+//! - `GET  /painel` (página do dashboard; sem dados, sem token; os dados vêm da API com o token)
+//! - `POST /api/agentes/{ceo|procurement|licitacoes|supply_chain|marketing|compliance|financeiro}` `{ "mensagem": "...", "historico": [...]? }`
+//! - `GET  /api/metas` · `POST /api/metas/config` · `POST /api/metas/dia` (painel de metas de afiliados)
 //! - `GET  /api/aprovacoes?status=pendente`
 //! - `POST /api/aprovacoes/{id}/decisao` `{ "decisao": "aprovado"|"rejeitado", "por": "nome" }`
 //! - `GET  /api/auditoria?depois=0&limite=100`
@@ -28,11 +30,13 @@ use worker::*;
 mod aprovacoes;
 mod auditoria;
 mod memoria;
+mod metas;
 mod ofertas;
 mod oportunidades;
 pub use aprovacoes::Aprovacoes;
 pub use auditoria::Auditoria;
 pub use memoria::Memoria;
+pub use metas::Metas;
 pub use ofertas::Ofertas;
 pub use oportunidades::Oportunidades;
 
@@ -418,6 +422,23 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     if req.method() == Method::Get && req.path() == "/robots.txt" {
         return Response::ok("User-agent: *\nDisallow: /\n");
     }
+    // Página do dashboard: só HTML, sem nenhum dado. Os dados vêm da API, que
+    // continua exigindo o token. Em produção fica atrás do Cloudflare Access.
+    if req.method() == Method::Get && matches!(req.path().as_str(), "/painel" | "/painel/") {
+        let headers = Headers::new();
+        headers.set("content-type", "text/html; charset=utf-8")?;
+        headers.set("cache-control", "no-store")?;
+        headers.set("x-frame-options", "DENY")?;
+        headers.set("x-content-type-options", "nosniff")?;
+        headers.set("referrer-policy", "no-referrer")?;
+        headers.set(
+            "content-security-policy",
+            "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; \
+             img-src 'self' data: https://quotewarmarket.com; connect-src 'self'; \
+             base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        )?;
+        return Ok(Response::ok(include_str!("painel.html"))?.with_headers(headers));
+    }
     if !autorizado(&req, &env) {
         return erro(401, "não autorizado");
     }
@@ -458,6 +479,9 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 Err(e) => erro(502, &e),
             }
         }
+        (Method::Get, ["api", "metas"]) => metas::consultar(&env).await,
+        (Method::Post, ["api", "metas", "config"]) => metas::definir(req, &env).await,
+        (Method::Post, ["api", "metas", "dia"]) => metas::registrar_dia(req, &env).await,
         (Method::Post, ["api", "ofertas"]) => ofertas::criar(req, &env).await,
         (Method::Get, ["api", "ofertas"]) => {
             repassar(&env, "OFERTAS", &format!("/listar{query}")).await

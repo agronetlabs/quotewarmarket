@@ -3,106 +3,167 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>quotewarmarket.com — Compras B2B com cotação, leilão reverso e economia comprovada</title>
+<title>QuoteWarMarket · Compras B2B com cotação, leilão reverso e economia comprovada</title>
 <meta name="description" content="Plataforma B2B de compras: da necessidade ao recebimento, com cotação entre fornecedores, leilão reverso e aprovação. O comprador só paga sobre a economia gerada.">
+<link rel="canonical" href="https://quotewarmarket.com/">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta property="og:title" content="quotewarmarket.com — Your global marketplace">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="QuoteWarMarket">
+<meta property="og:title" content="QuoteWarMarket · Your global marketplace">
 <meta property="og:description" content="Compras B2B com cotação, leilão reverso e cobrança por resultado.">
 <meta property="og:image" content="https://quotewarmarket.com/og.jpg">
 <meta property="og:url" content="https://quotewarmarket.com/">
-<meta name="theme-color" content="#0a0a0c">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#07090d">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"QuoteWarMarket","url":"https://quotewarmarket.com/","logo":"https://quotewarmarket.com/logo.webp","sameAs":["https://www.facebook.com/quotewarmarket"]}</script>
 <style>
-:root{--bg:#0a0a0c;--panel:#141419;--line:#2a2a33;--text:#ecebe6;--muted:#a3a29b;--gold:#e8b53a;--gold2:#f7d77a}
+:root{--bg:#07090d;--bg2:#0b0f16;--panel:#10151f;--panel2:#151c29;--line:#212a3a;--text:#eceef3;--muted:#9aa3b2;--dim:#6b7586;--gold:#e3b04b;--gold2:#f4d58a;--goldbg:rgba(227,176,75,.10);--ok:#3fbf86}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--text);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg);color:var(--text);font:17px/1.65 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-header{position:sticky;top:0;z-index:10;background:rgba(10,10,12,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;letter-spacing:-.01em}
-.brand img{width:36px;height:36px;border-radius:8px}
+img{max-width:100%;display:block}
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--gold);color:#111;padding:8px 12px;border-radius:8px;z-index:99}
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgba(7,9,13,.82);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;letter-spacing:-.015em;font-size:18px}
+.brand img{width:34px;height:34px;border-radius:8px}
 .brand b{color:var(--gold)}
-nav a{color:var(--muted);text-decoration:none;margin-left:22px;font-size:15px}
+nav{display:flex;gap:26px;margin-left:auto}
+nav a{color:var(--muted);text-decoration:none;font-size:15px}
 nav a:hover{color:var(--text)}
-.btn{display:inline-block;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1404;font-weight:700;text-decoration:none;padding:13px 24px;border-radius:10px}
-.btn.ghost{background:none;color:var(--text);border:1px solid var(--line)}
-.hero{padding:88px 0 72px;display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:center}
-.eyebrow{color:var(--gold);font-weight:600;font-size:14px;letter-spacing:.12em;text-transform:uppercase}
-h1{font-size:clamp(34px,5vw,54px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 20px}
-h1 em{font-style:normal;color:var(--gold)}
-.lead{color:var(--muted);font-size:19px;max-width:560px}
-.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
-.hero img{width:100%;max-width:380px;justify-self:center;border-radius:28px;box-shadow:0 30px 80px rgba(232,181,58,.18)}
-section{padding:72px 0;border-top:1px solid var(--line)}
-h2{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.015em;margin-bottom:12px}
-.sub{color:var(--muted);max-width:640px;margin-bottom:40px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#181204;font-weight:700;text-decoration:none;padding:13px 22px;border-radius:10px;font-size:16px;border:0;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 30px rgba(227,176,75,.25)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--dim);box-shadow:none}
+.btn.sm{padding:9px 16px;font-size:14px}
+/* hero */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero::before{content:"";position:absolute;inset:-40% -10% auto auto;width:900px;height:900px;background:radial-gradient(closest-side,rgba(227,176,75,.16),transparent);pointer-events:none}
+.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center;padding-top:96px;padding-bottom:88px;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--gold2);font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;background:var(--goldbg);border:1px solid rgba(227,176,75,.25);padding:6px 12px;border-radius:99px}
+h1{font-size:clamp(36px,5.2vw,60px);line-height:1.05;letter-spacing:-.03em;margin:22px 0 22px;font-weight:750}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:19px;max-width:580px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
+.proof{display:flex;gap:28px;flex-wrap:wrap;margin-top:40px;color:var(--muted);font-size:14px}
+.proof b{display:block;color:var(--text);font-size:22px;letter-spacing:-.01em}
+.visual{position:relative;justify-self:center;width:100%;max-width:420px}
+.visual img{width:100%;border-radius:28px;box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 1px var(--line)}
+.float{position:absolute;background:rgba(16,21,31,.92);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:13px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.float b{display:block;font-size:18px;color:var(--gold2)}
+.f1{left:-36px;bottom:42px}.f2{right:-28px;top:36px}
+/* sections */
+section{padding:96px 0;border-bottom:1px solid var(--line)}
+.kicker{color:var(--gold);font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+h2{font-size:clamp(28px,3.6vw,42px);line-height:1.12;letter-spacing:-.025em;margin:12px 0 14px;font-weight:720}
+.sub{color:var(--muted);max-width:660px;font-size:18px;margin-bottom:48px}
 .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:s}
-.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
-.step::before{counter-increment:s;content:counter(s,decimal-leading-zero);color:var(--gold);font-weight:700;font-size:14px}
-.step h3{font-size:17px;margin:8px 0 6px}
-.step p{color:var(--muted);font-size:15px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;transition:border-color .2s}
+.step:hover{border-color:rgba(227,176,75,.4)}
+.step::before{counter-increment:s;content:counter(s,decimal-leading-zero);color:var(--gold);font-weight:700;font-size:13px;letter-spacing:.06em}
+.step h3{font-size:18px;margin:10px 0 6px;letter-spacing:-.01em}
+.step p{color:var(--muted);font-size:15px;line-height:1.55}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px}
-.card h3{font-size:22px;margin-bottom:6px}
-.card .tag{color:var(--gold);font-size:14px;font-weight:600}
-.card ul{list-style:none;margin-top:18px}
-.card li{padding:9px 0 9px 26px;border-top:1px solid var(--line);position:relative;color:#d6d5cf;font-size:16px}
-.card li::before{content:"";position:absolute;left:2px;top:17px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
-.videos{max-width:880px;margin:0 auto}
-.videos video{width:100%;height:auto;aspect-ratio:848/478;background:#000;border:1px solid var(--line);border-radius:14px}
-.formula{margin-top:28px;background:linear-gradient(180deg,#1a160b,#141419);border:1px solid #4a3c14;border-radius:16px;padding:26px 30px}
-.formula strong{color:var(--gold2)}
-.contact{text-align:center}
-.contact .sub{margin:0 auto 28px}
-footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:14px}
-footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
-@media(max-width:820px){
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:34px}
+.card .tag{color:var(--gold);font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.card h3{font-size:24px;margin:8px 0 4px;letter-spacing:-.015em}
+.card ul{list-style:none;margin-top:20px}
+.card li{padding:11px 0 11px 30px;border-top:1px solid var(--line);position:relative;color:#d3d7df;font-size:16px}
+.card li::before{content:"";position:absolute;left:2px;top:16px;width:16px;height:16px;border-radius:50%;background:var(--goldbg);box-shadow:inset 0 0 0 1px rgba(227,176,75,.5)}
+.card li::after{content:"";position:absolute;left:7px;top:20px;width:5px;height:8px;border:solid var(--gold);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.formula{margin-top:20px;background:linear-gradient(135deg,rgba(227,176,75,.10),rgba(16,21,31,.6));border:1px solid rgba(227,176,75,.28);border-radius:20px;padding:30px 34px;display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+.formula .eq{font-size:15px;font-weight:600;color:var(--gold2);white-space:nowrap;border-right:1px solid rgba(227,176,75,.25);padding-right:24px}
+.formula p{color:#d3d7df;font-size:16px}
+.videos{max-width:920px;margin:0 auto}
+.videos video{width:100%;height:auto;aspect-ratio:848/478;background:#000;border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.center{text-align:center}.center .sub{margin-left:auto;margin-right:auto}
+/* team */
+.team{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ag{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.ag .av{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--goldbg);color:var(--gold2);font-weight:700;margin-bottom:14px;box-shadow:inset 0 0 0 1px rgba(227,176,75,.3)}
+.ag h3{font-size:16px;letter-spacing:-.01em}
+.ag .role{color:var(--gold2);font-size:13px;margin:2px 0 8px}
+.ag p{color:var(--muted);font-size:14px;line-height:1.55}
+.ai{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.note{margin-top:22px;color:var(--dim);font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.note svg{flex:none;margin-top:3px}
+/* offers */
+.offers{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:stretch}
+.disc{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;padding:16px 18px;color:#d3d7df;font-size:15px;margin-top:18px}
+.chk{list-style:none;margin-top:18px}
+.chk li{padding:8px 0 8px 28px;position:relative;color:#d3d7df;font-size:16px}
+.chk li::before{content:"";position:absolute;left:0;top:13px;width:14px;height:14px;border-radius:4px;background:var(--goldbg);box-shadow:inset 0 0 0 1px rgba(227,176,75,.5)}
+/* faq */
+.faq{max-width:820px}
+details{border-bottom:1px solid var(--line);padding:20px 0}
+summary{cursor:pointer;font-weight:600;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:20px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--gold);font-weight:400;font-size:24px;line-height:1}
+details[open] summary::after{content:"−"}
+details p{color:var(--muted);margin-top:10px;font-size:16px}
+/* final */
+.final{text-align:center;background:radial-gradient(700px 300px at 50% 0,rgba(227,176,75,.12),transparent 70%)}
+.final .cta{justify-content:center}
+footer{padding:36px 0;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;align-items:center}
+footer a{color:var(--muted);text-decoration:none;margin-left:18px}
+footer a:hover{color:var(--text)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+@media(max-width:980px){.team{grid-template-columns:1fr 1fr}.flow{grid-template-columns:1fr 1fr}.offers{grid-template-columns:1fr}}
+@media(max-width:860px){
  nav{display:none}
- .hero{grid-template-columns:1fr;padding-top:56px}
- .hero img{max-width:240px;grid-row:1}
- .flow{grid-template-columns:1fr 1fr}
+ .hero .wrap{grid-template-columns:1fr;padding-top:56px;padding-bottom:64px}
+ .visual{max-width:280px;grid-row:1}.f1,.f2{display:none}
  .cols{grid-template-columns:1fr}
+ .formula{grid-template-columns:1fr}.formula .eq{border:0;padding:0;white-space:normal}
+ section{padding:72px 0}
 }
-@media(max-width:480px){.flow{grid-template-columns:1fr}}
+@media(max-width:520px){.flow,.team{grid-template-columns:1fr}.wrap{padding:0 20px}header .btn{display:none}}
 </style>
 </head>
 <body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header>
  <div class="wrap">
-  <a class="brand" href="/"><img src="/logo.webp" alt="" width="36" height="36"><span>quotewar<b>market</b>.com</span></a>
-  <nav><a href="#videos">Vídeos</a><a href="#como-funciona">Como funciona</a><a href="#compradores">Compradores</a><a href="#fornecedores">Fornecedores</a></nav>
+  <a class="brand" href="/" aria-label="QuoteWarMarket, início"><img src="/logo.webp" alt="" width="34" height="34"><span>QuoteWar<b>Market</b></span></a>
+  <nav aria-label="Seções"><a href="#como-funciona">Como funciona</a><a href="#compradores">Compradores</a><a href="#fornecedores">Fornecedores</a><a href="#equipe">Equipe de IA</a><a href="#ofertas">Ofertas</a></nav>
+  <a class="btn sm" href="#como-funciona">Conhecer</a>
  </div>
 </header>
 
-<main>
- <div class="wrap hero">
-  <div>
-   <div class="eyebrow">Your global marketplace</div>
-   <h1>Compras B2B em que você <em>só paga sobre a economia</em> que a plataforma gera.</h1>
-   <p class="lead">Da necessidade ao recebimento: cotação entre fornecedores, leilão reverso, aprovação e rastreabilidade em uma central única. Tudo em um só lugar, sem fronteiras.</p>
-   <div class="cta">
-    <a class="btn" href="#como-funciona">Ver como funciona</a>
-   </div>
-  </div>
-  <img src="/logo.webp" alt="Logo quotewarmarket.com" width="512" height="512">
- </div>
-
- <section id="videos">
+<main id="conteudo">
+ <div class="hero">
   <div class="wrap">
-   <h2>Conheça o quotewarmarket</h2>
-   <p class="sub">Tudo em um só lugar, sem fronteiras.</p>
-   <div class="videos">
-    <video controls playsinline preload="none" poster="https://media.quotewarmarket.com/video/apresentacao.jpg" width="848" height="478" aria-label="Apresentação quotewarmarket.com">
-     <source src="https://media.quotewarmarket.com/video/apresentacao.mp4" type="video/mp4">
-    </video>
+   <div>
+    <span class="eyebrow">Your global marketplace</span>
+    <h1>Compras B2B em que você <em>só paga sobre a economia</em> que a plataforma gera.</h1>
+    <p class="lead">Da necessidade ao recebimento: cotação entre fornecedores, leilão reverso, aprovação e rastreabilidade numa central única. Tudo em um só lugar, sem fronteiras.</p>
+    <div class="cta">
+     <a class="btn" href="#como-funciona">Ver como funciona <span aria-hidden="true">→</span></a>
+     <a class="btn ghost" href="#videos">Assistir à apresentação</a>
+    </div>
+    <div class="proof">
+     <div><b>0%</b>de mensalidade para quem compra</div>
+     <div><b>30 dias</b>de uso completo para começar</div>
+     <div><b>100%</b>das decisões críticas com aprovação humana</div>
+    </div>
+   </div>
+   <div class="visual">
+    <img src="/logo.webp" alt="Marca QuoteWarMarket: coroa dourada sobre o globo" width="512" height="512">
+    <div class="float f1">Economia verificada<b>2ª proposta − contratado</b></div>
+    <div class="float f2">Leilão reverso<b>em tempo real</b></div>
    </div>
   </div>
- </section>
+ </div>
 
  <section id="como-funciona">
   <div class="wrap">
+   <div class="kicker">Como funciona</div>
    <h2>Do pedido à entrega, sem planilha</h2>
    <p class="sub">A operação registra a necessidade por voz ou texto. A plataforma organiza, cota, compara e acompanha até o recebimento.</p>
    <div class="flow">
@@ -119,39 +180,121 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
  </section>
 
  <section id="compradores">
-  <div class="wrap cols">
-   <div class="card">
-    <div class="tag">Para quem compra</div>
-    <h3>Sem mensalidade, cobrança por resultado</h3>
-    <ul>
-     <li>30 dias de uso completo, sem limite de usuários</li>
-     <li>A partir do 2º mês, um percentual sobre a economia verificada</li>
-     <li>Sem economia reconhecida, sem cobrança sobre ela</li>
-     <li>Usuários ilimitados: nada de taxa por cadeira</li>
-     <li>Convide os fornecedores com quem você já trabalha</li>
-    </ul>
-   </div>
-   <div class="card" id="fornecedores">
-    <div class="tag">Para quem vende</div>
-    <h3>Receba oportunidades de graça</h3>
-    <ul>
-     <li>Plano básico gratuito: recebe cotações e envia propostas</li>
-     <li>Primeiros meses com Premium liberado</li>
-     <li>Premium: catálogo inteligente e resposta pré-preenchida</li>
-     <li>Seja encontrado por compradores da sua região e categoria</li>
-     <li>Ofertas direcionadas a compradores do seu segmento</li>
-    </ul>
-   </div>
-  </div>
   <div class="wrap">
-   <div class="formula"><strong>Como a economia é medida:</strong> valor da 2ª melhor proposta comparável menos o valor final contratado, normalizando quantidade, impostos, frete e prazo de pagamento. O comprador fica com a maior parte do ganho.</div>
+   <div class="kicker">Modelo comercial</div>
+   <h2>Quem compra paga por resultado. Quem vende entra de graça.</h2>
+   <p class="sub">Sem taxa por usuário e sem mensalidade para o comprador. A cobrança acompanha a economia que a plataforma comprova.</p>
+   <div class="cols">
+    <div class="card">
+     <div class="tag">Para quem compra</div>
+     <h3>Sem mensalidade, cobrança por resultado</h3>
+     <ul>
+      <li>30 dias de uso completo, sem limite de usuários</li>
+      <li>A partir do 2º mês, um percentual sobre a economia verificada</li>
+      <li>Sem economia reconhecida, sem cobrança sobre ela</li>
+      <li>Usuários ilimitados: nada de taxa por cadeira</li>
+      <li>Convide os fornecedores com quem você já trabalha</li>
+     </ul>
+    </div>
+    <div class="card" id="fornecedores">
+     <div class="tag">Para quem vende</div>
+     <h3>Receba oportunidades de graça</h3>
+     <ul>
+      <li>Plano básico gratuito: recebe cotações e envia propostas</li>
+      <li>Primeiros meses com Premium liberado</li>
+      <li>Premium: catálogo inteligente e resposta pré-preenchida</li>
+      <li>Seja encontrado por compradores da sua região e categoria</li>
+      <li>Ofertas direcionadas a compradores do seu segmento</li>
+     </ul>
+    </div>
+   </div>
+   <div class="formula">
+    <div class="eq">Economia = 2ª melhor proposta − valor contratado</div>
+    <p>Valores comparáveis: quantidade, impostos, frete e prazo de pagamento são normalizados antes da conta. O comprador fica com a maior parte do ganho.</p>
+   </div>
   </div>
  </section>
 
+ <section id="videos">
+  <div class="wrap center">
+   <div class="kicker">Apresentação</div>
+   <h2>Conheça a QuoteWarMarket</h2>
+   <p class="sub">Tudo em um só lugar, sem fronteiras.</p>
+   <div class="videos">
+    <video controls playsinline preload="none" poster="https://media.quotewarmarket.com/video/apresentacao.jpg" width="848" height="478" aria-label="Vídeo de apresentação da QuoteWarMarket">
+     <source src="https://media.quotewarmarket.com/video/apresentacao.mp4" type="video/mp4">
+    </video>
+   </div>
+  </div>
+ </section>
+
+ <section id="equipe">
+  <div class="wrap">
+   <div class="kicker">Equipe de IA</div>
+   <h2>Especialistas de inteligência artificial, com um humano no comando</h2>
+   <p class="sub">Cada assistente cuida de uma área e se apresenta como IA. Eles pesquisam, comparam, calculam e recomendam; lances, contratos, pagamentos e mensagens a terceiros só acontecem com aprovação humana.</p>
+   <div class="team">
+    <div class="ag"><div class="av">DK</div><h3>Dr. King<span class="ai">IA</span></h3><div class="role">CEO de IA</div><p>Coordena os especialistas e consolida a recomendação para a diretoria.</p></div>
+    <div class="ag"><div class="av">LM</div><h3>Lucas Mendes<span class="ai">IA</span></h3><div class="role">Procurement e leilão reverso</div><p>Avalia cotações, ranking de propostas e economia verificada.</p></div>
+    <div class="ag"><div class="av">CR</div><h3>Camila Rocha<span class="ai">IA</span></h3><div class="role">Licitações e GovTech</div><p>Varre o PNCP todos os dias e resume as oportunidades públicas.</p></div>
+    <div class="ag"><div class="av">RC</div><h3>Rafael Costa<span class="ai">IA</span></h3><div class="role">Supply chain</div><p>Confere prazo, entrega e risco de ruptura antes de qualquer promessa.</p></div>
+    <div class="ag"><div class="av">BA</div><h3>Beatriz Almeida<span class="ai">IA</span></h3><div class="role">Marketing e growth</div><p>Cria conteúdo identificado e testes com links rastreáveis.</p></div>
+    <div class="ag"><div class="av">HT</div><h3>Henrique Tavares<span class="ai">IA</span></h3><div class="role">Compliance</div><p>Revisa cada peça antes de sair: aprova, corrige ou bloqueia.</p></div>
+    <div class="ag"><div class="av">FN</div><h3>Fernanda Nogueira<span class="ai">IA</span></h3><div class="role">Finanças</div><p>Mede pedidos, comissão, margem e custo, com contas feitas por software.</p></div>
+    <div class="ag" style="border-color:rgba(227,176,75,.35);background:linear-gradient(180deg,rgba(227,176,75,.08),var(--panel))"><div class="av">✓</div><h3>Aprovação humana</h3><div class="role">Fundadores</div><p>Toda decisão que compromete a empresa passa por uma pessoa, com trilha de auditoria.</p></div>
+   </div>
+   <p class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Os nomes são personas de assistentes de IA, não pessoas contratadas.</p>
+  </div>
+ </section>
+
+ <section id="ofertas">
+  <div class="wrap offers">
+   <div>
+    <div class="kicker">Ofertas selecionadas</div>
+    <h2>Achados conferidos antes de chegar até você</h2>
+    <p class="sub" style="margin-bottom:0">Publicamos na nossa Página do Facebook ofertas de marketplaces conferidas pela equipe: preço do dia, vendedor, avaliação e condições.</p>
+    <ul class="chk">
+     <li>Preço e condições conferidos no dia da publicação</li>
+     <li>Sem "últimas unidades" ou urgência que não seja real</li>
+     <li>Intervalo entre posts para não lotar o seu feed</li>
+    </ul>
+    <div class="cta"><a class="btn" href="https://www.facebook.com/quotewarmarket" target="_blank" rel="noopener">Ver ofertas na Página <span aria-hidden="true">↗</span></a></div>
+   </div>
+   <div class="card" style="display:flex;flex-direction:column;justify-content:center">
+    <div class="tag">Transparência</div>
+    <h3>Publicidade e links de afiliado</h3>
+    <div class="disc">Os links das ofertas são de afiliado. Se você comprar por eles, a QuoteWarMarket pode receber uma comissão, sem custo adicional para você.</div>
+    <p style="color:var(--muted);font-size:15px;margin-top:16px">Preço, estoque e condições são definidos pela loja e podem mudar. Confira os detalhes antes de comprar.</p>
+   </div>
+  </div>
+ </section>
+
+ <section id="perguntas">
+  <div class="wrap faq">
+   <div class="kicker">Perguntas frequentes</div>
+   <h2>Antes de começar</h2>
+   <details><summary>Como a economia é calculada?</summary><p>Pela diferença entre a 2ª melhor proposta comparável e o valor final contratado. Antes da conta, quantidade, impostos, frete e prazo de pagamento são normalizados, para comparar propostas equivalentes.</p></details>
+   <details><summary>Quanto custa para quem compra?</summary><p>Nos primeiros 30 dias, nada. Depois, um percentual sobre a economia verificada. Se não houver economia reconhecida, não há cobrança sobre ela.</p></details>
+   <details><summary>Fornecedor paga para participar?</summary><p>Não. O plano básico é gratuito para receber cotações e enviar propostas. O Premium acrescenta catálogo inteligente e resposta pré-preenchida.</p></details>
+   <details><summary>A inteligência artificial decide sozinha?</summary><p>Não. Os assistentes pesquisam, comparam e recomendam. Lances, adjudicações, contratos, pagamentos e mensagens a terceiros ficam numa fila de aprovação humana, e tudo é registrado numa trilha de auditoria.</p></details>
+   <details><summary>Por que vocês publicam ofertas com link de afiliado?</summary><p>É uma das formas de manter a operação. Toda oferta é identificada como publicidade e os preços são conferidos no dia; a comissão não muda o preço que você paga.</p></details>
+  </div>
+ </section>
+
+ <section class="final">
+  <div class="wrap">
+   <h2>Compre melhor. Pague só pelo que economizar.</h2>
+   <p class="sub">Acompanhe a QuoteWarMarket e as ofertas do dia na nossa Página.</p>
+   <div class="cta"><a class="btn" href="https://www.facebook.com/quotewarmarket" target="_blank" rel="noopener">Seguir a QuoteWarMarket <span aria-hidden="true">↗</span></a><a class="btn ghost" href="#como-funciona">Rever como funciona</a></div>
+  </div>
+ </section>
 </main>
 
 <footer>
- <div class="wrap"><span>© 2026 quotewarmarket.com · Mercado Cotação</span><span>Plataforma B2B de compras e cotação</span></div>
+ <div class="wrap">
+  <span>© 2026 QuoteWarMarket · quotewarmarket.com</span>
+  <span><a href="#como-funciona">Como funciona</a><a href="#ofertas">Ofertas e afiliados</a><a href="https://www.facebook.com/quotewarmarket" target="_blank" rel="noopener">Facebook</a></span>
+ </div>
 </footer>
 </body>
 </html>

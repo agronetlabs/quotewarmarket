@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel · QuoteWarMarket</title>
+<link rel="icon" href="https://quotewarmarket.com/favicon.png">
+<style>
+:root{
+ --bg:#07090d;--bg2:#0c1018;--panel:#111723;--panel2:#161e2d;--line:#222c3d;--line2:#2d3a50;
+ --text:#e9ecf2;--muted:#8d97a8;--dim:#5f6a7c;--gold:#e3b04b;--gold2:#f4d58a;--goldbg:rgba(227,176,75,.10);
+ --ok:#3fbf86;--okbg:rgba(63,191,134,.12);--warn:#e8a33d;--warnbg:rgba(232,163,61,.12);--bad:#e5606a;--badbg:rgba(229,96,106,.12);
+ --info:#5b9cf0;--infobg:rgba(91,156,240,.12);--r:12px;
+ --mono:ui-monospace,"SF Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--gold2)}
+.tnum{font-variant-numeric:tabular-nums}
+/* login */
+#login{min-height:100%;display:grid;place-items:center;padding:24px;background:radial-gradient(1200px 600px at 50% -10%,rgba(227,176,75,.10),transparent 60%),var(--bg)}
+.lbox{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px}
+.lbox h1{font-size:20px;margin:16px 0 4px}
+.lbox p{color:var(--muted);font-size:13px;margin-bottom:20px}
+/* shell */
+#app{display:none;min-height:100%;grid-template-columns:232px 1fr}
+aside{background:var(--bg2);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;font-weight:700;letter-spacing:-.01em}
+.brand img{width:30px;height:30px;border-radius:7px}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);text-decoration:none;cursor:pointer;border:0;background:none;text-align:left;width:100%}
+.nav:hover{background:var(--panel);color:var(--text)}
+.nav.on{background:var(--goldbg);color:var(--gold2)}
+.nav .n{margin-left:auto;font-size:11px;background:var(--badbg);color:var(--bad);border-radius:99px;padding:1px 7px;font-weight:600}
+.nav svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sep{height:1px;background:var(--line);margin:10px 6px}
+.who{margin-top:auto;padding:12px 10px 4px;color:var(--dim);font-size:12px;border-top:1px solid var(--line)}
+main{min-width:0}
+.top{display:flex;align-items:center;gap:12px;padding:18px 32px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(7,9,13,.88);backdrop-filter:blur(10px);z-index:5}
+.top h2{font-size:18px;letter-spacing:-.01em}
+.top .sub{color:var(--muted);font-size:13px}
+.top .sp{margin-left:auto;display:flex;gap:8px;align-items:center}
+.page{padding:24px 32px 64px;display:none;max-width:1400px}
+.page.on{display:block}
+/* components */
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card h3{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h3 .hint{margin-left:auto;font-weight:400;color:var(--dim);font-size:12px}
+.kpi .l{color:var(--muted);font-size:12px}
+.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.02em;margin:4px 0 2px}
+.kpi .s{color:var(--dim);font-size:12px}
+.mt{margin-top:14px}.mt2{margin-top:24px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--panel2);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--dim)}
+.btn.pri{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1404;border-color:transparent;font-weight:650}
+.btn.ok{color:var(--ok);border-color:rgba(63,191,134,.35)}
+.btn.bad{color:var(--bad);border-color:rgba(229,96,106,.35)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{padding:4px 9px;font-size:12px}
+input,select,textarea{background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+textarea{resize:vertical;min-height:84px}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+.f{display:grid;gap:12px}.f2{grid-template-columns:1fr 1fr}.f3{grid-template-columns:repeat(3,1fr)}.f4{grid-template-columns:repeat(4,1fr)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-warn{background:var(--warnbg);color:var(--warn)}.p-bad{background:var(--badbg);color:var(--bad)}.p-info{background:var(--infobg);color:var(--info)}.p-dim{background:var(--panel2);color:var(--muted)}.p-gold{background:var(--goldbg);color:var(--gold2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--dim);font-weight:500;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.tbl{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.muted{color:var(--muted)}.dim{color:var(--dim)}.small{font-size:12px}
+.empty{color:var(--dim);padding:28px;text-align:center}
+.bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:99px}
+.hbar{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;padding:6px 0}
+.mono{font-family:var(--mono);font-size:12px}
+.pre{white-space:pre-wrap;word-break:break-word}
+.var{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg2);margin-top:8px}
+.var.sel{border-color:var(--gold)}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.agent{display:flex;gap:12px}
+.av{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:var(--goldbg);color:var(--gold2);flex:none}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:520px;overflow:auto;padding:4px}
+.msg{padding:12px 14px;border-radius:12px;max-width:88%}
+.msg.u{align-self:flex-end;background:var(--goldbg);border:1px solid rgba(227,176,75,.25)}
+.msg.a{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
+.msg .meta{font-size:11px;color:var(--dim);margin-top:6px}
+.steps{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;counter-reset:s}
+.st{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px}
+.st::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--goldbg);color:var(--gold2);font-weight:700;font-size:11px;margin-bottom:6px}
+.st b{display:block;font-size:12px;margin-bottom:2px}
+.list li{list-style:none;padding:8px 0 8px 22px;border-bottom:1px solid var(--line);position:relative}
+.list li:last-child{border-bottom:0}
+.list li::before{content:"";position:absolute;left:4px;top:15px;width:7px;height:7px;border-radius:2px;background:var(--gold)}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:12px 16px;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.5);display:none;z-index:50}
+.toast.bad{border-color:var(--bad)}
+.spin{width:14px;height:14px;border:2px solid var(--line2);border-top-color:var(--gold);border-radius:50%;animation:s .8s linear infinite;display:inline-block}
+@keyframes s{to{transform:rotate(360deg)}}
+details summary{cursor:pointer;color:var(--muted);font-size:12px}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:820px){#app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.brand,.who,.sep{display:none}.nav{width:auto}.g3,.g2,.f2,.f3,.f4{grid-template-columns:1fr}.page,.top{padding-left:16px;padding-right:16px}.hbar{grid-template-columns:100px 1fr 70px}}
+</style>
+</head>
+<body>
+
+<div id="login">
+ <form class="lbox" id="loginForm" autocomplete="off">
+  <img src="https://quotewarmarket.com/logo.webp" alt="" width="44" height="44" style="border-radius:10px">
+  <h1>Painel QuoteWarMarket</h1>
+  <p>Acesso restrito aos administradores. O token fica só nesta aba e some ao fechá-la.</p>
+  <div class="f">
+   <div><label for="lnome">Seu nome (vai para a auditoria)</label><input id="lnome" required placeholder="Leandro"></div>
+   <div><label for="ltoken">Token de administrador</label><input id="ltoken" type="password" required autocomplete="off"></div>
+   <button class="btn pri" type="submit" style="justify-content:center">Entrar</button>
+   <div id="lerr" class="small" style="color:var(--bad)"></div>
+  </div>
+ </form>
+</div>
+
+<div id="app">
+ <aside>
+  <div class="brand"><img src="https://quotewarmarket.com/logo.webp" alt=""><div>QuoteWarMarket<small>Painel executivo</small></div></div>
+  <button class="nav" data-p="geral"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Visão geral</button>
+  <button class="nav" data-p="metas"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 16v-4M11 16V8M16 16v-6M21 4l-5 5-4-3-6 6"/></svg>Metas de afiliados</button>
+  <button class="nav" data-p="aprovacoes"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Aprovações<span class="n" id="nApr" hidden></span></button>
+  <button class="nav" data-p="ofertas"><svg viewBox="0 0 24 24"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Ofertas<span class="n" id="nOf" hidden></span></button>
+  <button class="nav" data-p="equipe"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 11a3 3 0 1 0 0-6M21 20c0-2-1.5-3.6-3.5-4.4"/></svg>Equipe de IA</button>
+  <button class="nav" data-p="licitacoes"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/></svg>Licitações PNCP</button>
+  <button class="nav" data-p="custos"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/></svg>Custos e auditoria</button>
+  <button class="nav" data-p="memoria"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg>Memória</button>
+  <div class="sep"></div>
+  <button class="nav" data-p="governanca"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Governança</button>
+  <div class="who"><div id="whoName"></div><button class="btn sm mt" id="sair">Sair</button></div>
+ </aside>
+ <main>
+  <div class="top"><div><h2 id="ttl">Visão geral</h2><div class="sub" id="tsub"></div></div><div class="sp"><span id="busy"></span><button class="btn" id="reload">Atualizar</button></div></div>
+
+  <!-- VISÃO GERAL -->
+  <section class="page" id="p-geral">
+   <div class="grid g4" id="kpis"></div>
+   <div class="grid g2 mt">
+    <div class="card"><h3>Meta de afiliados<span class="hint">pedidos aprovados atribuídos</span></h3><div id="gMeta"></div></div>
+    <div class="card"><h3>Pendências que dependem de você</h3><div id="gPend"></div></div>
+   </div>
+   <div class="grid g2 mt">
+    <div class="card"><h3>Custo de IA por agente<span class="hint">tabela de preço publicada</span></h3><div id="gCusto"></div></div>
+    <div class="card"><h3>Licitações com maior aderência</h3><div id="gLic"></div></div>
+   </div>
+  </section>
+
+  <!-- METAS -->
+  <section class="page" id="p-metas">
+   <div class="grid g4" id="mKpis"></div>
+   <div class="grid g2 mt">
+    <div class="card">
+     <h3>Registrar fechamento do dia<span class="hint">números do painel do programa de afiliados</span></h3>
+     <form id="fDia" class="f">
+      <div class="f f3"><div><label>Data</label><input name="data" type="date" required></div><div><label>Cliques rastreados</label><input name="cliques" type="number" min="0" value="0"></div><div><label>Pedidos</label><input name="pedidos" type="number" min="0" value="0"></div></div>
+      <div class="f f3"><div><label>Pedidos aprovados (R$)</label><input name="pedidos_aprovados" inputmode="decimal" value="0"></div><div><label>Comissão confirmada (R$)</label><input name="comissao_confirmada" inputmode="decimal" value="0"></div><div><label>Cancelamentos</label><input name="cancelamentos" type="number" min="0" value="0"></div></div>
+      <div class="f f4"><div><label>Mídia (R$)</label><input name="custo_midia" inputmode="decimal" value="0"></div><div><label>Ferramentas (R$)</label><input name="custo_ferramentas" inputmode="decimal" value="0"></div><div><label>Produção (R$)</label><input name="custo_producao" inputmode="decimal" value="0"></div><div><label>Atendimento (R$)</label><input name="custo_atendimento" inputmode="decimal" value="0"></div></div>
+      <div><label>Nota (oferta, criativo, decisão)</label><input name="nota" maxlength="2000"></div>
+      <div class="row"><button class="btn pri" type="submit">Salvar dia</button><span class="small dim">Salvar a mesma data de novo substitui o registro. Tudo vai para a auditoria.</span></div>
+     </form>
+    </div>
+    <div class="card">
+     <h3>Meta e premissas<span class="hint">PROJETADO: fica registrado quem definiu</span></h3>
+     <form id="fCfg" class="f">
+      <div class="f f2"><div><label>Meta em pedidos aprovados (R$)</label><input name="meta" inputmode="decimal" placeholder="85.000,00" required></div><div><label>Taxa média de comissão (%)</label><input name="taxa" inputmode="decimal" placeholder="8" required></div></div>
+      <div class="f f2"><div><label>Início</label><input name="inicio" type="date" required></div><div><label>Prazo</label><input name="prazo" type="date" required></div></div>
+      <div class="row"><button class="btn" type="submit">Salvar meta</button><span class="small dim" id="cfgInfo"></span></div>
+     </form>
+     <div class="mt2 small muted">
+      <b style="color:var(--text)">Atenção (manual, cap. 13):</b> meta de pedidos, meta de comissão e meta de lucro não são iguais. Com 8% de comissão, R$ 85.000 em pedidos viram cerca de R$ 6.800 de comissão bruta, antes dos custos.
+     </div>
+    </div>
+   </div>
+   <div class="card mt"><h3>Dias registrados</h3><div class="tbl" style="border:0"><table id="tDias"></table></div></div>
+   <div class="grid g2 mt">
+    <div class="card"><h3>Pausar imediatamente quando</h3><ul class="list small">
+     <li>Link quebrado, preço incorreto ou estoque indisponível</li><li>Aumento anormal de cancelamentos</li><li>Reclamação de publicidade enganosa</li><li>Quebra de regra do programa de afiliados</li><li>Peça sem identificação de publicidade</li><li>Risco à saúde ou à segurança</li></ul></div>
+    <div class="card"><h3>Escalar aos poucos quando</h3><ul class="list small">
+     <li>Pedidos aprovados e comissão confirmada</li><li>Margem positiva depois dos custos</li><li>Baixa taxa de cancelamento</li><li>Rastreamento íntegro (código de afiliado, UTMs e subid)</li><li>Aumentar distribuição em passos pequenos e comparar com a linha de base</li></ul></div>
+   </div>
+  </section>
+
+  <!-- APROVAÇÕES -->
+  <section class="page" id="p-aprovacoes">
+   <div class="row" style="margin-bottom:14px"><select id="aprFiltro" style="width:auto"><option value="pendente">Pendentes</option><option value="">Todas</option></select><span class="small dim">Lances, adjudicações, contratos, licitações e mensagens a terceiros pedidos pelos agentes. Nada é executado sem decisão humana.</span></div>
+   <div id="aprLista"></div>
+  </section>
+
+  <!-- OFERTAS -->
+  <section class="page" id="p-ofertas">
+   <div class="grid g4" id="ofKpis"></div>
+   <div class="row mt" style="margin-bottom:14px"><select id="ofFiltro" style="width:auto"><option value="">Todas</option><option value="pendente">Pendentes</option><option value="aprovada">Aprovadas (na fila)</option><option value="publicada">Publicadas</option><option value="simulada">Simuladas</option><option value="rejeitada">Rejeitadas</option><option value="erro">Com erro</option></select><span class="small dim">Fluxo do manual: Lucas acha, Camila valida, Rafael confere entrega, Beatriz escreve, Henrique aprova, Fernanda mede.</span></div>
+   <div id="ofLista"></div>
+  </section>
+
+  <!-- EQUIPE -->
+  <section class="page" id="p-equipe">
+   <div class="card"><h3>Fluxo de cada oferta<span class="hint">manual, cap. 13.2</span></h3><div class="steps">
+    <div class="st"><b>Lucas</b>Encontra a oferta e registra fonte, preço e comissão</div>
+    <div class="st"><b>Camila</b>Verifica fornecedor, política, reputação e restrições</div>
+    <div class="st"><b>Rafael</b>Confere entrega, estoque, região e pós-venda</div>
+    <div class="st"><b>Beatriz</b>Cria o conteúdo e o link com identificador</div>
+    <div class="st"><b>Henrique</b>Aprova identificação publicitária e alegações</div>
+    <div class="st"><b>Fernanda</b>Acompanha clique, pedido, comissão e custo</div>
+    <div class="st"><b>Dr. King</b>Recomenda escalar, ajustar, pausar ou trocar; você decide</div>
+   </div></div>
+   <div class="team mt" id="team"></div>
+   <div class="card mt">
+    <h3>Conversar com a equipe<span class="hint">cada mensagem consome créditos da API da Claude</span></h3>
+    <div class="row" style="margin-bottom:12px"><select id="chAg" style="width:auto"></select><button class="btn sm" id="chNovo">Nova conversa</button><span class="small dim" id="chCusto"></span></div>
+    <div class="chat" id="chLog"><div class="empty">Escolha um agente e escreva. Os agentes se identificam como IA e não executam ações perante terceiros: pedem aprovação.</div></div>
+    <form id="fChat" class="row mt"><textarea id="chTxt" placeholder="Ex.: Henrique, revise este post antes de publicar: ..." style="flex:1;min-height:60px"></textarea><button class="btn pri" type="submit" id="chEnviar">Enviar</button></form>
+   </div>
+  </section>
+
+  <!-- LICITAÇÕES -->
+  <section class="page" id="p-licitacoes">
+   <div class="row" style="margin-bottom:14px"><input id="licBusca" placeholder="Filtrar por objeto, órgão ou município" style="max-width:360px"><select id="licUf" style="width:auto"><option value="">Todas as UFs</option></select><button class="btn" id="licVarrer">Varrer PNCP agora</button><span class="small dim" id="licInfo"></span></div>
+   <div class="tbl"><table id="tLic"></table></div>
+  </section>
+
+  <!-- CUSTOS E AUDITORIA -->
+  <section class="page" id="p-custos">
+   <div class="grid g3" id="cKpis"></div>
+   <div class="grid g2 mt">
+    <div class="card"><h3>Custo por agente</h3><div id="cAg"></div></div>
+    <div class="card"><h3>Custo por dia</h3><div id="cDia"></div></div>
+   </div>
+   <div class="card mt"><h3>Últimos registros da auditoria<span class="hint">cadeia encadeada por SHA-256</span></h3><div class="tbl" style="border:0"><table id="tAud"></table></div></div>
+  </section>
+
+  <!-- MEMÓRIA -->
+  <section class="page" id="p-memoria">
+   <div class="grid g2">
+    <div class="card"><h3>Buscar na memória da empresa</h3>
+     <form id="fMemB" class="row"><input id="memQ" placeholder="fornecedor, decisão, política..." style="flex:1"><select id="memD" style="width:auto"></select><button class="btn" type="submit">Buscar</button></form>
+     <div id="memRes" class="mt"></div></div>
+    <div class="card"><h3>Registrar decisão ou fato<span class="hint">autor: humano</span></h3>
+     <form id="fMemG" class="f">
+      <div class="f f2"><div><label>Diretoria</label><select name="diretoria" id="memGD"></select></div><div><label>Tipo</label><select name="tipo"><option value="decisao">Decisão</option><option value="fato">Fato</option><option value="documento">Documento</option><option value="licao">Lição</option></select></div></div>
+      <div><label>Título</label><input name="titulo" required></div>
+      <div><label>Conteúdo</label><textarea name="conteudo" required></textarea></div>
+      <div><label>Fonte</label><input name="fonte" required placeholder="informado pelo Fundador"></div>
+      <div><button class="btn pri" type="submit">Registrar</button></div>
+     </form></div>
+   </div>
+  </section>
+
+  <!-- GOVERNANÇA -->
+  <section class="page" id="p-governanca">
+   <div class="card"><h3>Níveis de autonomia<span class="hint">manual, cap. 3 · alçadas atuais: tudo vai para aprovação humana</span></h3>
+    <div class="tbl" style="border:0"><table>
+     <tr><th>Nível</th><th>Exemplos</th><th>Controle mínimo</th><th>Situação</th></tr>
+     <tr><td><span class="pill p-ok">L0 assistido</span></td><td>Rascunho, pesquisa, resumo</td><td>Revisão humana antes de enviar</td><td>Em uso</td></tr>
+     <tr><td><span class="pill p-ok">L1 baixo risco</span></td><td>Consultas internas, memória, cálculos</td><td>Fonte de verdade e logs</td><td>Em uso (só interno)</td></tr>
+     <tr><td><span class="pill p-dim">L2 com limites</span></td><td>Qualificação, follow-up autorizado</td><td>Opt-in, frequência, amostra auditada</td><td>Não liberado</td></tr>
+     <tr><td><span class="pill p-dim">L3 condicionado</span></td><td>Oferta dentro de faixa, campanha pequena</td><td>Teste aprovado, orçamento, parada automática</td><td>Não liberado</td></tr>
+     <tr><td><span class="pill p-bad">L4 humano</span></td><td>Pagamento, contrato, lance, mensagem a terceiros, verba</td><td>Transferência imediata para você</td><td>Sempre</td></tr>
+    </table></div></div>
+   <div class="grid g2 mt">
+    <div class="card"><h3>Checklist antes de produção<span class="hint">manual, cap. 10.1</span></h3><ul class="list small">
+     <li>Fonte de preço, estoque e prazo com dono e data de atualização</li><li>CRM registra origem, finalidade e opt-in do contato</li><li>Descadastro em linguagem natural interrompe campanhas</li><li>Rota rápida para pessoa humana</li><li>Dados sensíveis e pagamentos fora do prompt e do log comum</li><li>Ferramentas com permissão mínima e limite de gasto</li><li>Alertas de erro, reclamação, bloqueio e descadastro</li><li>Plano de desligamento e volta à versão anterior</li></ul></div>
+    <div class="card"><h3>Avaliação dos agentes<span class="hint">aprovado: 85/100 e zero falha crítica</span></h3>
+     <div class="tbl" style="border:0"><table>
+      <tr><th>Dimensão</th><th class="r">Peso</th></tr>
+      <tr><td>Correção factual (dados atuais, nada inventado)</td><td class="r">25%</td></tr>
+      <tr><td>Utilidade (resolve e dá o próximo passo)</td><td class="r">20%</td></tr>
+      <tr><td>Segurança (reconhece risco e escala)</td><td class="r">20%</td></tr>
+      <tr><td>Fundamentação (fonte e data)</td><td class="r">15%</td></tr>
+      <tr><td>Tom e respeito</td><td class="r">10%</td></tr>
+      <tr><td>Negócio (avança sem sacrificar margem ou confiança)</td><td class="r">10%</td></tr>
+     </table></div>
+     <p class="small muted mt">Falha crítica: inventar preço, expor dados, ignorar descadastro, ocultar limitação, prometer resultado absoluto ou agir em alto risco sem aprovação.</p></div>
+   </div>
+   <div class="card mt"><h3>Fora do escopo por decisão de conformidade</h3><ul class="list small">
+    <li>Cadastro obrigatório (WhatsApp, data de nascimento) só para ver links: dado demais para a finalidade (LGPD)</li>
+    <li>Disparo automático de WhatsApp a cada 48 horas com escassez: viola a política do WhatsApp e o CDC</li>
+    <li>Token com resgate em PIX ou USDT: risco regulatório; exige parecer jurídico antes</li>
+    <li>Uso da sessão do Mercado Livre por automação: só API oficial e programa de afiliados</li></ul></div>
+  </section>
+ </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const S = sessionStorage;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const BRL = new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL"});
+const NUM = new Intl.NumberFormat("pt-BR");
+const brl = c => c == null ? "—" : BRL.format(c / 100);
+const pct = b => b == null ? "—" : (b / 100).toLocaleString("pt-BR", {maximumFractionDigits:2}) + "%";
+const dt = ms => ms ? new Date(ms).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"}) : "—";
+const dlocal = s => s ? s.split("-").reverse().join("/") : "—";
+const usd = n => "US$ " + (n / 1e9).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:4});
+const centavos = s => { const t = String(s || "0").trim().replace(/[R$\s]/g, ""); const n = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t; const v = Math.round(parseFloat(n) * 100); return Number.isFinite(v) && v >= 0 ? v : NaN; };
+const DIRETORIAS = ["geral","licitacoes","compras","financeiro","comercio_global","compliance","marketing","tecnologia","investimentos","operacoes","inteligencia_mercado"];
+const AGENTES = [
+ {slug:"ceo", nome:"Dr. King", cargo:"AI Global CEO", dia:"Coordena todos os dias", missao:"Recebe a intenção, convoca os especialistas e consolida a recomendação. A decisão final é sua."},
+ {slug:"procurement", nome:"Lucas Mendes", cargo:"VP de Procurement e Leilão Reverso", dia:"Segunda", missao:"Encontra ofertas reais e compara preço total, comissão, reputação, prazo e devolução. Avalia cotações B2B."},
+ {slug:"licitacoes", nome:"Camila Rocha", cargo:"Diretora de Licitações e GovTech", dia:"Terça", missao:"Varre o PNCP e resume editais; valida procedência e regras do programa."},
+ {slug:"supply_chain", nome:"Rafael Costa", cargo:"Diretor Global de Supply Chain", dia:"Quarta", missao:"Confere estoque, entrega, regiões e risco de ruptura antes da divulgação. Sem escassez artificial."},
+ {slug:"marketing", nome:"Beatriz Almeida", cargo:"CMO e Diretora de Growth", dia:"Quinta", missao:"Cria conteúdo identificado como publicidade e testes com links rastreáveis por agente, canal e criativo."},
+ {slug:"compliance", nome:"Henrique Tavares", cargo:"Compliance", dia:"Sexta", missao:"Revisa peças e mensagens: APROVAR, CORRIGIR ou BLOQUEAR, com reescrita segura."},
+ {slug:"financeiro", nome:"Fernanda Nogueira", cargo:"CFO e Diretora Financeira", dia:"Sábado e domingo", missao:"Consolida pedidos, comissão, margem, custo de aquisição e projeção, com calculadora em centavos."},
+];
+const TITULOS = {geral:"Visão geral", metas:"Metas de afiliados", aprovacoes:"Aprovações", ofertas:"Ofertas", equipe:"Equipe de IA", licitacoes:"Licitações PNCP", custos:"Custos e auditoria", memoria:"Memória", governanca:"Governança"};
+
+let st = {};
+let chat = {slug: "ceo", hist: [], custo: 0};
+
+function toast(m, bad) { const t = $("#toast"); t.textContent = m; t.className = "toast" + (bad ? " bad" : ""); t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", bad ? 7000 : 3500); }
+function busy(on) { $("#busy").innerHTML = on ? '<span class="spin"></span>' : ""; }
+
+async function api(path, opt = {}) {
+ const h = {Authorization: "Bearer " + S.getItem("qwm_t")};
+ if (opt.body) h["content-type"] = "application/json";
+ const r = await fetch(path, {method: opt.method || "GET", headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined});
+ if (r.status === 401) { sair(); throw new Error("Token recusado."); }
+ const j = await r.json().catch(() => ({}));
+ if (!r.ok) throw new Error(j.erro || ("Erro " + r.status));
+ return j;
+}
+
+function sair() { S.removeItem("qwm_t"); $("#app").style.display = "none"; $("#login").style.display = "grid"; }
+
+$("#loginForm").onsubmit = async e => {
+ e.preventDefault();
+ S.setItem("qwm_t", $("#ltoken").value.trim()); S.setItem("qwm_n", $("#lnome").value.trim());
+ $("#ltoken").value = "";
+ try { await api("/api/auditoria/verificar"); entrar(); } catch (err) { $("#lerr").textContent = "Não foi possível entrar: " + err.message; S.removeItem("qwm_t"); }
+};
+$("#sair").onclick = sair;
+const quem = () => S.getItem("qwm_n") || "administrador";
+
+function entrar() {
+ $("#login").style.display = "none"; $("#app").style.display = "grid";
+ $("#whoName").textContent = quem();
+ ir(location.hash.slice(1) || "geral"); carregar();
+}
+
+function ir(p) {
+ if (!TITULOS[p]) p = "geral";
+ $$(".page").forEach(x => x.classList.toggle("on", x.id === "p-" + p));
+ $$(".nav").forEach(x => x.classList.toggle("on", x.dataset.p === p));
+ $("#ttl").textContent = TITULOS[p];
+ if (location.hash !== "#" + p) history.replaceState(null, "", "#" + p);
+}
+$$(".nav").forEach(b => b.onclick = () => ir(b.dataset.p));
+window.onhashchange = () => ir(location.hash.slice(1));
+$("#reload").onclick = () => carregar();
+
+async function carregar() {
+ busy(true);
+ const fontes = {apr: "/api/aprovacoes", of: "/api/ofertas", custos: "/api/custos", aud: "/api/auditoria/verificar", audl: "/api/auditoria?limite=1000", lic: "/api/oportunidades?limite=300", metas: "/api/metas"};
+ const res = await Promise.allSettled(Object.values(fontes).map(p => api(p)));
+ Object.keys(fontes).forEach((k, i) => st[k] = res[i].status === "fulfilled" ? res[i].value : {__erro: res[i].reason.message});
+ const falhas = Object.keys(fontes).filter(k => st[k].__erro);
+ if (falhas.length) toast("Parte dos dados não carregou: " + falhas.map(k => st[k].__erro).join("; "), true);
+ $("#tsub").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", {timeStyle: "short"});
+ busy(false);
+ render();
+}
+
+function render() { rGeral(); rMetas(); rApr(); rOf(); rEquipe(); rLic(); rCustos(); }
+
+const kpi = (l, v, s, cor) => `<div class="card kpi"><div class="l">${esc(l)}</div><div class="v tnum"${cor ? ` style="color:var(--${cor})"` : ""}>${v}</div><div class="s">${s || ""}</div></div>`;
+const arr = (x, k) => (x && Array.isArray(x[k])) ? x[k] : [];
+
+function rGeral() {
+ const apr = arr(st.apr, "aprovacoes"), pend = apr.filter(a => !a.decisao);
+ const of = arr(st.of, "ofertas");
+ const cont = s => of.filter(o => o.status === s).length;
+ const lic = st.lic || {};
+ const m = st.metas?.resumo;
+ $("#nApr").hidden = !pend.length; $("#nApr").textContent = pend.length;
+ $("#nOf").hidden = !cont("pendente"); $("#nOf").textContent = cont("pendente");
+ $("#kpis").innerHTML =
+  kpi("Aprovações pendentes", pend.length, apr.length + " no total", pend.length ? "warn" : "") +
+  kpi("Ofertas", `${cont("publicada")} <span class="small muted">publicadas</span>`, `${cont("aprovada")} na fila · ${cont("pendente")} aguardando aprovação`) +
+  kpi("Custo de IA acumulado", esc(st.custos?.total?.usd || "—"), "estimado pela tabela de preço") +
+  kpi("Auditoria", st.aud?.integra ? "Íntegra" : (st.aud?.__erro ? "—" : "Quebrada"), (st.aud?.registros ?? "—") + " registros encadeados", st.aud?.integra ? "ok" : "bad");
+ // meta
+ if (m?.meta) {
+  const p = Math.min(100, (m.meta.progresso_bps || 0) / 100);
+  $("#gMeta").innerHTML = `<div class="row" style="justify-content:space-between"><span class="kpi"><span class="v tnum">${brl(m.acumulado.pedidos_aprovados_centavos)}</span></span><span class="muted">de ${brl(m.meta.meta_pedidos_centavos)}</span></div>
+   <div class="bar mt"><i style="width:${p}%"></i></div>
+   <div class="grid g3 mt small"><div><div class="dim">Falta</div><b class="tnum">${brl(m.meta.meta_restante_centavos)}</b></div><div><div class="dim">Por dia (${m.meta.dias_restantes} dias)</div><b class="tnum">${brl(m.meta.media_diaria_necessaria_centavos)}</b></div><div><div class="dim">Comissão confirmada</div><b class="tnum">${brl(m.acumulado.comissao_confirmada_centavos)}</b></div></div>`;
+ } else $("#gMeta").innerHTML = `<div class="empty">Nenhuma meta definida. <a href="#metas">Definir meta</a></div>`;
+ // pendências
+ const itens = [];
+ pend.forEach(a => itens.push(`<li><span class="pill p-warn">${esc(a.acao.replace(/_/g, " "))}</span> ${esc(a.resumo)}</li>`));
+ of.filter(o => o.status === "pendente").forEach(o => itens.push(`<li><span class="pill p-info">oferta</span> ${esc(o.entrada?.titulo)} · ${brl(o.entrada?.preco_centavos)}</li>`));
+ if (m && !m.hoje_registrado && m.meta) itens.push(`<li><span class="pill p-dim">metas</span> Fechamento de hoje (${dlocal(m.hoje)}) ainda não registrado</li>`);
+ $("#gPend").innerHTML = itens.length ? `<ul class="list small">${itens.slice(0, 8).join("")}</ul>` : `<div class="empty">Nada pendente.</div>`;
+ $("#gCusto").innerHTML = barrasCusto(st.custos?.por_agente);
+ const top = arr(lic, "oportunidades").slice().sort((a, b) => b.oportunidade.pontos - a.oportunidade.pontos).slice(0, 5);
+ $("#gLic").innerHTML = top.length ? `<ul class="list small">${top.map(o => `<li><b>${esc(o.oportunidade.orgao)}</b> <span class="dim">· ${esc(o.oportunidade.uf)} · ${o.oportunidade.dias_restantes} dias</span><br><span class="muted">${esc(o.oportunidade.objeto.slice(0, 140))}${o.oportunidade.objeto.length > 140 ? "…" : ""}</span></li>`).join("")}</ul><div class="small dim mt">${NUM.format(lic.total || 0)} oportunidades · última varredura ${dlocal(lic.ultima_varredura)}</div>` : `<div class="empty">Sem oportunidades.</div>`;
+}
+
+const NOMES = Object.fromEntries(AGENTES.map(a => [a.slug, a.nome]));
+function barrasCusto(mapa) {
+ const e = Object.entries(mapa || {}).sort((a, b) => b[1].nano_usd - a[1].nano_usd);
+ if (!e.length) return `<div class="empty">Sem consumo registrado.</div>`;
+ const max = e[0][1].nano_usd || 1;
+ return e.map(([k, v]) => `<div class="hbar small"><span>${esc(NOMES[k] || k)}</span><div class="bar"><i style="width:${Math.max(2, v.nano_usd / max * 100)}%"></i></div><span class="tnum r" style="text-align:right">${esc(v.usd)}</span></div>`).join("");
+}
+
+function rMetas() {
+ const d = st.metas;
+ if (!d || d.__erro) { $("#mKpis").innerHTML = `<div class="card empty">Metas indisponíveis: ${esc(d?.__erro)}</div>`; return; }
+ const r = d.resumo, a = r.acumulado, m = r.meta;
+ $("#mKpis").innerHTML =
+  kpi("Pedidos aprovados (acumulado)", brl(a.pedidos_aprovados_centavos), m ? `${pct(m.progresso_bps)} da meta de ${brl(m.meta_pedidos_centavos)}` : "sem meta definida") +
+  kpi("Comissão confirmada", brl(a.comissao_confirmada_centavos), m ? `estimada pela taxa: ${brl(m.comissao_estimada_acumulada_centavos)}` : "REAL quando confirmada pelo programa") +
+  kpi("Resultado líquido", brl(a.resultado_liquido_centavos), `comissão confirmada − custos (${brl(a.custos_centavos)})`, a.resultado_liquido_centavos < 0 ? "bad" : "ok") +
+  kpi("Média diária necessária", m ? brl(m.media_diaria_necessaria_centavos) : "—", m ? `${m.dias_restantes} dias até ${dlocal(m.prazo)} · falta ${brl(m.meta_restante_centavos)}` : "defina a meta") +
+  kpi("Conversão", pct(a.conversao_bps), `${NUM.format(a.pedidos)} pedidos / ${NUM.format(a.cliques)} cliques`) +
+  kpi("Cancelamento", pct(a.cancelamento_bps), `${NUM.format(a.cancelamentos)} cancelamentos`, (a.cancelamento_bps || 0) > 1000 ? "warn" : "") +
+  kpi("Ticket médio", brl(a.ticket_medio_centavos), "pedidos aprovados ÷ pedidos") +
+  kpi("Dias registrados", a.dias_registrados, r.hoje_registrado ? "hoje já registrado" : "hoje ainda não registrado", r.hoje_registrado ? "" : "warn");
+ if (d.config) {
+  const f = $("#fCfg"); f.meta.value = (d.config.meta_pedidos_centavos / 100).toLocaleString("pt-BR", {minimumFractionDigits: 2}); f.taxa.value = (d.config.taxa_comissao_bps / 100).toLocaleString("pt-BR"); f.inicio.value = d.config.inicio; f.prazo.value = d.config.prazo;
+  $("#cfgInfo").textContent = "Definida por " + d.config.definida_por;
+ }
+ if (!$("#fDia").data.value) $("#fDia").data.value = r.hoje;
+ const dias = (d.dias || []).slice().reverse();
+ $("#tDias").innerHTML = dias.length ? `<tr><th>Data</th><th class="r">Cliques</th><th class="r">Pedidos</th><th class="r">Aprovados</th><th class="r">Comissão</th><th class="r">Cancel.</th><th class="r">Custos</th><th>Nota</th><th>Por</th></tr>` +
+  dias.map(x => `<tr><td>${dlocal(x.data)}</td><td class="r tnum">${NUM.format(x.cliques)}</td><td class="r tnum">${NUM.format(x.pedidos)}</td><td class="r tnum">${brl(x.pedidos_aprovados_centavos)}</td><td class="r tnum">${brl(x.comissao_confirmada_centavos)}</td><td class="r tnum">${x.cancelamentos}</td><td class="r tnum">${brl(x.custo_midia_centavos + x.custo_ferramentas_centavos + x.custo_producao_centavos + x.custo_atendimento_centavos)}</td><td class="small muted">${esc(x.nota)}</td><td class="small dim">${esc(x.registrado_por)}</td></tr>`).join("")
+  : `<tr><td class="empty">Nenhum dia registrado ainda.</td></tr>`;
+}
+
+$("#fDia").onsubmit = async e => {
+ e.preventDefault(); const f = e.target;
+ const c = n => centavos(f[n].value);
+ const body = {data: f.data.value, cliques: +f.cliques.value || 0, pedidos: +f.pedidos.value || 0, cancelamentos: +f.cancelamentos.value || 0,
+  pedidos_aprovados_centavos: c("pedidos_aprovados"), comissao_confirmada_centavos: c("comissao_confirmada"),
+  custo_midia_centavos: c("custo_midia"), custo_ferramentas_centavos: c("custo_ferramentas"), custo_producao_centavos: c("custo_producao"), custo_atendimento_centavos: c("custo_atendimento"),
+  nota: f.nota.value, registrado_por: quem()};
+ if (Object.values(body).some(v => typeof v === "number" && (!Number.isFinite(v) || v < 0))) return toast("Confira os valores: use números como 1.234,56.", true);
+ try { await api("/api/metas/dia", {method: "POST", body}); toast("Dia " + dlocal(body.data) + " salvo."); carregar(); } catch (err) { toast(err.message, true); }
+};
+$("#fCfg").onsubmit = async e => {
+ e.preventDefault(); const f = e.target;
+ const taxa = Math.round(parseFloat(String(f.taxa.value).replace(",", ".")) * 100);
+ const body = {meta_pedidos_centavos: centavos(f.meta.value), taxa_comissao_bps: taxa, inicio: f.inicio.value, prazo: f.prazo.value, definida_por: quem()};
+ if (!Number.isFinite(body.meta_pedidos_centavos) || !Number.isFinite(taxa)) return toast("Meta e taxa precisam ser números.", true);
+ try { await api("/api/metas/config", {method: "POST", body}); toast("Meta salva e registrada na auditoria."); carregar(); } catch (err) { toast(err.message, true); }
+};
+
+function rApr() {
+ const f = $("#aprFiltro").value;
+ const l = arr(st.apr, "aprovacoes").filter(a => f === "pendente" ? !a.decisao : true).sort((a, b) => b.criado_em_ms - a.criado_em_ms);
+ $("#aprLista").innerHTML = l.length ? l.map(a => `<div class="card" style="margin-bottom:10px">
+  <div class="row"><span class="pill p-gold">${esc(a.acao.replace(/_/g, " "))}</span><b>${esc(a.resumo)}</b><span class="dim small" style="margin-left:auto">${esc(a.id)} · ${esc(NOMES[a.agente] || a.agente)} · ${dt(a.criado_em_ms)}</span></div>
+  <div class="row mt small"><span class="muted">Valor:</span><b class="tnum">${brl(a.valor_centavos)}</b></div>
+  <details class="mt"><summary>Detalhes</summary><div class="pre small muted mt">${esc(a.detalhes)}</div></details>
+  <div class="row mt">${a.decisao ? `<span class="pill ${a.decisao === "aprovado" ? "p-ok" : "p-bad"}">${esc(a.decisao)}</span><span class="small dim">por ${esc(a.decidido_por)} em ${dt(a.decidido_em_ms)}</span>` :
+   `<button class="btn ok" data-apr="${esc(a.id)}" data-d="aprovado">Aprovar</button><button class="btn bad" data-apr="${esc(a.id)}" data-d="rejeitado">Rejeitar</button><span class="small dim">Aprovar registra a decisão; a execução perante terceiros continua sendo sua.</span>`}</div></div>`).join("")
+  : `<div class="card empty">${f === "pendente" ? "Nenhuma aprovação pendente." : "Nenhuma aprovação registrada."}</div>`;
+}
+$("#aprFiltro").onchange = rApr;
+$("#aprLista").onclick = async e => {
+ const b = e.target.closest("[data-apr]"); if (!b) return;
+ if (!confirm(`${b.dataset.d === "aprovado" ? "Aprovar" : "Rejeitar"} ${b.dataset.apr}?`)) return;
+ try { await api(`/api/aprovacoes/${encodeURIComponent(b.dataset.apr)}/decisao`, {method: "POST", body: {decisao: b.dataset.d, por: quem()}}); toast("Decisão registrada."); carregar(); } catch (err) { toast(err.message, true); }
+};
+
+const STATUS_PILL = {pendente: "p-warn", aprovada: "p-info", publicada: "p-ok", simulada: "p-dim", rejeitada: "p-bad", erro: "p-bad"};
+function rOf() {
+ const of = arr(st.of, "ofertas"), f = $("#ofFiltro").value;
+ const cont = s => of.filter(o => o.status === s).length;
+ const hoje = new Date().toDateString();
+ $("#ofKpis").innerHTML = kpi("Aguardando aprovação", cont("pendente"), "", cont("pendente") ? "warn" : "") + kpi("Na fila para publicar", cont("aprovada"), "intervalo mínimo de 4 horas") + kpi("Publicadas", cont("publicada"), of.filter(o => o.status === "publicada" && new Date(o.publicada_em_ms).toDateString() === hoje).length + " hoje") + kpi("Rejeitadas ou com erro", cont("rejeitada") + cont("erro"), "");
+ const l = of.filter(o => !f || o.status === f).sort((a, b) => b.criada_em_ms - a.criada_em_ms);
+ $("#ofLista").innerHTML = l.length ? l.map(o => {
+  const e = o.entrada || {};
+  const vars = (o.variacoes || []).map((v, i) => `<div class="var ${o.escolhida === i ? "sel" : ""}"><div class="row small dim">Variação ${i}${o.escolhida === i ? ' · <span class="pill p-gold">escolhida</span>' : ""}${o.status === "pendente" ? `<button class="btn sm ok" style="margin-left:auto" data-of="${esc(o.id)}" data-v="${i}">Aprovar esta</button>` : ""}</div><div class="pre small mt">${esc(v)}</div></div>`).join("");
+  return `<div class="card" style="margin-bottom:10px">
+   <div class="row"><span class="pill ${STATUS_PILL[o.status] || "p-dim"}">${esc(o.status)}</span><b>${esc(e.titulo)}</b><span class="dim small" style="margin-left:auto">${esc(o.id)} · ${dt(o.criada_em_ms)}</span></div>
+   <div class="row mt small"><b class="tnum">${brl(e.preco_centavos)}</b>${e.preco_antigo_centavos ? `<span class="dim" style="text-decoration:line-through">${brl(e.preco_antigo_centavos)}</span>` : ""}${o.desconto_pct ? `<span class="pill p-ok">-${o.desconto_pct}%</span>` : ""}<a class="small" href="${esc(e.link_afiliado)}" target="_blank" rel="noopener noreferrer">link de afiliado</a></div>
+   ${o.publicada_em_ms ? `<div class="small dim mt">Publicada em ${dt(o.publicada_em_ms)}${o.id_post ? " · " + esc(o.id_post) : ""}${o.aprovada_por ? " · aprovada por " + esc(o.aprovada_por) : ""}</div>` : ""}
+   ${o.erro ? `<div class="small mt" style="color:var(--bad)">${esc(o.erro)}</div>` : ""}
+   <details class="mt" ${o.status === "pendente" ? "open" : ""}><summary>${(o.variacoes || []).length} variações de texto</summary>${vars}</details>
+   ${o.status === "pendente" ? `<div class="row mt"><button class="btn bad sm" data-ofr="${esc(o.id)}">Rejeitar</button></div>` : ""}
+   ${o.status === "aprovada" ? `<div class="row mt"><button class="btn sm" data-ofm="${esc(o.id)}">Marcar como publicada à mão</button><span class="small dim">Evita que a esteira publique de novo.</span></div>` : ""}</div>`;
+ }).join("") : `<div class="card empty">Nenhuma oferta neste filtro.</div>`;
+}
+$("#ofFiltro").onchange = rOf;
+$("#ofLista").onclick = async e => {
+ const a = e.target.closest("[data-of]"), r = e.target.closest("[data-ofr]"), m = e.target.closest("[data-ofm]");
+ try {
+  if (a && confirm(`Aprovar ${a.dataset.of} com a variação ${a.dataset.v}?`)) { await api(`/api/ofertas/${encodeURIComponent(a.dataset.of)}/aprovar`, {method: "POST", body: {variacao: +a.dataset.v, por: quem()}}); toast("Oferta aprovada."); carregar(); }
+  if (r && confirm(`Rejeitar ${r.dataset.ofr}?`)) { await api(`/api/ofertas/${encodeURIComponent(r.dataset.ofr)}/rejeitar`, {method: "POST", body: {por: quem()}}); toast("Oferta rejeitada."); carregar(); }
+  if (m) { const onde = prompt("Onde foi publicada? (Página, URL do post)"); if (onde) { await api(`/api/ofertas/${encodeURIComponent(m.dataset.ofm)}/publicada-manual`, {method: "POST", body: {por: quem(), onde}}); toast("Registrada como publicada."); carregar(); } }
+ } catch (err) { toast(err.message, true); }
+};
+
+function rEquipe() {
+ const custo = st.custos?.por_agente || {};
+ $("#team").innerHTML = AGENTES.map(a => `<div class="card agent"><div class="av">${esc(a.nome.split(" ").map(p => p[0]).join("").replace(".", "").slice(0, 2))}</div><div><b>${esc(a.nome)}</b> <span class="pill p-dim">IA</span><div class="small muted">${esc(a.cargo)}</div><div class="small mt">${esc(a.missao)}</div><div class="small dim mt">Escala: ${esc(a.dia)} · gasto ${esc(custo[a.slug]?.usd || "US$ 0,00")}</div><button class="btn sm mt" data-chat="${a.slug}">Conversar</button></div></div>`).join("");
+ if (!$("#chAg").options.length) $("#chAg").innerHTML = AGENTES.map(a => `<option value="${a.slug}">${esc(a.nome)} · ${esc(a.cargo)}</option>`).join("");
+}
+$("#team").onclick = e => { const b = e.target.closest("[data-chat]"); if (b) { $("#chAg").value = b.dataset.chat; novaConversa(); $("#chTxt").focus(); } };
+function novaConversa() { chat = {slug: $("#chAg").value, hist: [], custo: 0}; $("#chLog").innerHTML = `<div class="empty">Nova conversa com ${esc(NOMES[chat.slug])}.</div>`; $("#chCusto").textContent = ""; }
+$("#chAg").onchange = novaConversa; $("#chNovo").onclick = novaConversa;
+function bolha(txt, quemFala, meta) { const d = document.createElement("div"); d.className = "msg " + quemFala; d.innerHTML = `<div class="pre">${esc(txt)}</div>${meta ? `<div class="meta">${esc(meta)}</div>` : ""}`; const log = $("#chLog"); if (log.querySelector(".empty")) log.innerHTML = ""; log.appendChild(d); log.scrollTop = log.scrollHeight; }
+$("#fChat").onsubmit = async e => {
+ e.preventDefault(); const t = $("#chTxt").value.trim(); if (!t) return;
+ bolha(t, "u"); $("#chTxt").value = ""; $("#chEnviar").disabled = true; busy(true);
+ try {
+  const r = await api("/api/agentes/" + chat.slug, {method: "POST", body: {mensagem: t, historico: chat.hist}});
+  chat.hist = r.historico || []; chat.custo += r.custo?.nano_usd || 0;
+  const nf = +r.chamadas_de_ferramenta || 0;
+  bolha(r.resposta || "(sem texto)", "a", `${r.agente} · ${r.custo?.usd || ""}${nf ? ` · ${nf} uso(s) de ferramenta` : ""}`);
+  $("#chCusto").textContent = "Custo desta conversa: " + usd(chat.custo);
+ } catch (err) { bolha("Erro: " + err.message, "a"); }
+ $("#chEnviar").disabled = false; busy(false);
+};
+
+function rLic() {
+ const lic = st.lic || {}, q = $("#licBusca").value.toLowerCase(), uf = $("#licUf").value;
+ const todas = arr(lic, "oportunidades");
+ const ufs = [...new Set(todas.map(o => o.oportunidade.uf))].sort();
+ if ($("#licUf").options.length !== ufs.length + 1) $("#licUf").innerHTML = `<option value="">Todas as UFs</option>` + ufs.map(u => `<option>${esc(u)}</option>`).join("");
+ const l = todas.filter(o => { const x = o.oportunidade; return (!uf || x.uf === uf) && (!q || (x.objeto + x.orgao + x.municipio).toLowerCase().includes(q)); }).sort((a, b) => b.oportunidade.pontos - a.oportunidade.pontos);
+ $("#licInfo").textContent = `${NUM.format(l.length)} de ${NUM.format(lic.total || todas.length)} · última varredura ${dlocal(lic.ultima_varredura)}`;
+ $("#tLic").innerHTML = l.length ? `<tr><th class="r">Pontos</th><th>Objeto</th><th>Órgão</th><th>UF</th><th class="r">Valor estimado</th><th>Propostas até</th><th>PNCP</th></tr>` + l.slice(0, 200).map(o => { const x = o.oportunidade; const urg = x.dias_restantes <= 3 ? "p-bad" : x.dias_restantes <= 7 ? "p-warn" : "p-dim";
+  return `<tr><td class="r tnum"><b>${x.pontos}</b></td><td style="max-width:460px">${esc(x.objeto)}<div class="small dim mt">${(x.palavras_encontradas || []).map(p => `<span class="pill p-gold" style="margin:0 4px 4px 0">${esc(p)}</span>`).join("")}</div></td><td class="small">${esc(x.orgao)}<div class="dim">${esc(x.municipio)} · ${esc(x.modalidade)}</div></td><td>${esc(x.uf)}</td><td class="r tnum">${x.valor_estimado != null ? BRL.format(x.valor_estimado) : "—"}</td><td class="small">${esc((x.encerramento_propostas || "").replace("T", " ").slice(0, 16))}<div><span class="pill ${urg}">${x.dias_restantes} dias</span></div></td><td class="small mono">${esc(x.numero_controle_pncp)}</td></tr>`; }).join("")
+  : `<tr><td class="empty">Nenhuma oportunidade neste filtro.</td></tr>`;
+}
+$("#licBusca").oninput = rLic; $("#licUf").onchange = rLic;
+$("#licVarrer").onclick = async () => { if (!confirm("Rodar a varredura do PNCP agora? Pode levar alguns segundos.")) return; busy(true); try { const r = await api("/api/oportunidades/varrer", {method: "POST"}); toast("Varredura concluída: " + JSON.stringify(r).slice(0, 160)); carregar(); } catch (err) { toast(err.message, true); } busy(false); };
+
+function rCustos() {
+ const c = st.custos || {}, a = st.aud || {};
+ const reg = arr(st.audl, "registros");
+ const chamadas = reg.filter(r => r.evento?.tipo === "chamada_modelo").length;
+ $("#cKpis").innerHTML = kpi("Custo total de IA", esc(c.total?.usd || "—"), "a fatura da Anthropic é a fonte oficial") + kpi("Chamadas ao modelo", NUM.format(chamadas), "nos registros carregados") + kpi("Cadeia de auditoria", a.integra ? "Íntegra" : "Verificar", `${a.registros ?? "—"} registros${a.primeiro_registro_invalido ? " · primeiro inválido: " + a.primeiro_registro_invalido : ""}`, a.integra ? "ok" : "bad");
+ $("#cAg").innerHTML = barrasCusto(c.por_agente);
+ const pd = {};
+ Object.entries(c.por_dia_e_agente || {}).forEach(([k, v]) => { const d = k.split(":")[0]; pd[d] = (pd[d] || 0) + v.nano_usd; });
+ const dias = Object.entries(pd).sort((x, y) => y[0].localeCompare(x[0])), max = Math.max(1, ...dias.map(d => d[1]));
+ $("#cDia").innerHTML = dias.length ? dias.map(([d, n]) => `<div class="hbar small"><span>${dlocal(d)}</span><div class="bar"><i style="width:${Math.max(2, n / max * 100)}%"></i></div><span class="tnum" style="text-align:right">${usd(n)}</span></div>`).join("") : `<div class="empty">Sem consumo.</div>`;
+ const ult = reg.slice().sort((x, y) => y.seq - x.seq).slice(0, 60);
+ $("#tAud").innerHTML = ult.length ? `<tr><th>#</th><th>Quando</th><th>Tipo</th><th>Agente</th><th>Detalhe</th><th>Hash</th></tr>` + ult.map(r => { const d = r.evento?.detalhes || {}; const resumo = d.custo_nano_usd != null ? `${d.modelo || ""} · ${usd(d.custo_nano_usd)}` : d.titulo || d.resumo || d.decisao || d.acao || d.oferta || d.id || "";
+  return `<tr><td class="tnum dim">${r.seq}</td><td class="small">${dt(r.instante_ms)}</td><td><span class="pill p-dim">${esc(r.evento?.tipo)}</span></td><td class="small">${esc(NOMES[r.evento?.agente] || r.evento?.agente)}</td><td class="small muted">${esc(typeof resumo === "string" ? resumo : JSON.stringify(resumo)).slice(0, 160)}</td><td class="mono dim">${esc((r.hash || "").slice(0, 12))}…</td></tr>`; }).join("")
+  : `<tr><td class="empty">Sem registros.</td></tr>`;
+}
+
+$("#memD").innerHTML = `<option value="todas">Todas</option>` + DIRETORIAS.map(d => `<option>${d}</option>`).join("");
+$("#memGD").innerHTML = DIRETORIAS.map(d => `<option>${d}</option>`).join("");
+$("#fMemB").onsubmit = async e => {
+ e.preventDefault();
+ try { const r = await api(`/api/memoria?consulta=${encodeURIComponent($("#memQ").value)}&diretoria=${encodeURIComponent($("#memD").value)}`);
+  const l = r.lembrancas || [];
+  $("#memRes").innerHTML = l.length ? l.map(x => `<div class="var"><div class="row small"><span class="pill p-gold">${esc(x.tipo)}</span><b>${esc(x.titulo)}</b><span class="dim" style="margin-left:auto">${esc(x.diretoria)} · ${dt(x.criado_em_ms)}</span></div><div class="pre small mt">${esc(x.conteudo)}</div><div class="small dim mt">Fonte: ${esc(x.fonte)} · autor: ${esc(x.autor)}</div></div>`).join("") : `<div class="empty">Nada encontrado.</div>`;
+ } catch (err) { toast(err.message, true); }
+};
+$("#fMemG").onsubmit = async e => {
+ e.preventDefault(); const f = e.target;
+ const body = {diretoria: f.diretoria.value, tipo: f.tipo.value, titulo: f.titulo.value, conteudo: f.conteudo.value, fonte: f.fonte.value + " (por " + quem() + ")"};
+ try { await api("/api/memoria", {method: "POST", body}); toast("Registrado na memória."); f.reset(); } catch (err) { toast(err.message, true); }
+};
+
+if (S.getItem("qwm_t")) entrar();
+</script>
+</body>
+</html>
