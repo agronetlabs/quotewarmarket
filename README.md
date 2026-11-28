@@ -209,6 +209,28 @@ Pontuação: 10 por palavra encontrada + 1 a 3 pelo valor + 1 a 2 pelo prazo. Co
 
 Cada varredura entra na trilha de auditoria (`varredura_pncp`).
 
+### Esteira orgânica de ofertas (Página do Facebook)
+
+Função da diretoria de Marketing. Fluxo: oferta de afiliado → 3 variações de texto (Claude) → **aprovação humana** → publicação na Página pela API oficial da Meta, de hora em hora, respeitando intervalo e teto diário.
+
+Regras no código (`crates/qwm-agents/src/ofertas.rs`):
+
+- preço e desconto calculados em centavos; desconto arredondado para baixo;
+- texto que cite valor em reais diferente dos preços da oferta ou dos detalhes informados é descartado;
+- aviso de link de afiliado obrigatório (Conar): se faltar, o código acrescenta;
+- o mesmo link (ignorando `utm_*` e `fbclid`) nunca entra duas vezes, mesmo se a oferta foi rejeitada;
+- só Página própria, só API oficial; sem grupos, sem perfis pessoais, sem login por senha.
+
+| Rota | Faz |
+|---|---|
+| `POST /api/ofertas` | `{ titulo, preco_centavos, preco_antigo_centavos?, link_afiliado, imagem_url?, detalhes? }`; gera 3 variações |
+| `GET /api/ofertas?status=aguardando_revisao` | Lista (status: `aguardando_revisao`, `aprovada`, `rejeitada`, `publicada`, `simulada`, `falhou`) |
+| `POST /api/ofertas/{id}/aprovar` | `{ "variacao": 0, "por": "nome" }` |
+| `POST /api/ofertas/{id}/rejeitar` | `{ "por": "nome" }` |
+| `POST /api/ofertas/publicar-proxima` | Publica (ou simula) a próxima aprovada agora, se o intervalo permitir |
+
+Configuração em `crates/qwm-worker/wrangler.toml`: `QWM_FB_MODO` (`simular` ou `publicar`), `QWM_FB_INTERVALO_MIN` (padrão 240), `QWM_FB_MAX_DIA` (padrão 3), `QWM_META_GRAPH_VERSAO`. Para publicar de verdade são necessários os segredos `META_PAGE_ID` e `META_PAGE_ACCESS_TOKEN` (token de Página com permissão `pages_manage_posts`) **e** `QWM_FB_MODO = "publicar"`. Sem isso, tudo fica em simulação. Cada publicação, real ou simulada, entra na auditoria (`publicacao_facebook`).
+
 ### Fila de aprovação
 
 | Rota | Faz |
