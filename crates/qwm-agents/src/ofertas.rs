@@ -134,10 +134,12 @@ pub fn valores_em_reais(texto: &str) -> Vec<Cents> {
 /// Ajusta um texto gerado às regras: recusa valores em reais diferentes dos
 /// da oferta, acrescenta o aviso de afiliado e o link se faltarem.
 pub fn conformar(texto: &str, o: &OfertaIn) -> Result<String, String> {
-    let permitidos: Vec<Cents> = [Some(o.preco_centavos), o.preco_antigo_centavos]
+    // preços da oferta e valores que vieram nos detalhes informados (ex.: frete grátis acima de R$ 79)
+    let mut permitidos: Vec<Cents> = [Some(o.preco_centavos), o.preco_antigo_centavos]
         .into_iter()
         .flatten()
         .collect();
+    permitidos.extend(valores_em_reais(&o.detalhes));
     if let Some(v) = valores_em_reais(texto)
         .into_iter()
         .find(|v| !permitidos.contains(v))
@@ -242,16 +244,20 @@ pub async fn gerar_variacoes<H: Http, S: Backend>(
         .filter_map(|b| b["text"].as_str())
         .collect();
     let v: Value = serde_json::from_str(&texto).map_err(|e| format!("JSON inválido: {e}"))?;
+    let mut motivos = Vec::new();
     let posts: Vec<String> = v["posts"]
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(|p| p.as_str())
-        .filter_map(|p| conformar(p, o).ok())
+        .filter_map(|p| conformar(p, o).map_err(|e| motivos.push(e)).ok())
         .take(3)
         .collect();
     if posts.is_empty() {
-        return Err("nenhuma variação passou nas regras".into());
+        return Err(format!(
+            "nenhuma variação passou nas regras: {}",
+            motivos.join("; ")
+        ));
     }
     Ok(posts)
 }
@@ -322,6 +328,8 @@ mod tests {
         .unwrap();
         assert!(!ja.contains(AVISO_AFILIADO));
         assert!(conformar("Fone por R$ 99,90", &o()).is_err());
+        // valor que veio nos detalhes informados é permitido
+        assert!(conformar("Fone por R$ 129,90, frete grátis acima de R$ 79", &o()).is_ok());
     }
 
     #[test]
