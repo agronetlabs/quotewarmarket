@@ -30,6 +30,7 @@ pub use gate::{Acao, Alcadas, ApprovalSink, Aprovacao, Decisao};
 pub use memoria::{Lembranca, MemoryStore};
 pub use personas::Persona;
 
-/// Tudo que o agente precisa guardar: fila de aprovação, memória e auditoria.
-pub trait Backend: ApprovalSink + MemoryStore + Auditor {}
-impl<T: ApprovalSink + MemoryStore + Auditor> Backend for T {}
+/// Tudo que o agente precisa guardar e ler: fila de aprovação, memória,
+/// auditoria e oportunidades da varredura do PNCP.
+pub trait Backend: ApprovalSink + MemoryStore + Auditor + oportunidades::OportunidadeStore {}
+impl<T: ApprovalSink + MemoryStore + Auditor + oportunidades::OportunidadeStore> Backend for T {}

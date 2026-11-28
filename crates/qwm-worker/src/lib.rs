@@ -132,6 +132,34 @@ impl MemoryStore for DoSink<'_> {
     }
 }
 
+impl qwm_agents::oportunidades::OportunidadeStore for DoSink<'_> {
+    async fn listar_oportunidades(
+        &self,
+        dias_min: i64,
+        limite: usize,
+    ) -> std::result::Result<(Option<String>, Vec<qwm_agents::oportunidades::Oportunidade>), String>
+    {
+        #[derive(Deserialize)]
+        struct Item {
+            oportunidade: qwm_agents::oportunidades::Oportunidade,
+        }
+        #[derive(Deserialize)]
+        struct Lista {
+            ultima_varredura: Option<String>,
+            oportunidades: Vec<Item>,
+        }
+        let path = format!("/listar?dias_min={dias_min}&limite={limite}");
+        let l: Lista = do_json(self.0, "OPORTUNIDADES", &path, Method::Get, None).await?;
+        Ok((
+            l.ultima_varredura,
+            l.oportunidades
+                .into_iter()
+                .map(|i| i.oportunidade)
+                .collect(),
+        ))
+    }
+}
+
 impl Auditor for DoSink<'_> {
     async fn auditar(&self, e: Evento) -> std::result::Result<(), String> {
         let body = serde_json::to_string(&e).map_err(|e| e.to_string())?;

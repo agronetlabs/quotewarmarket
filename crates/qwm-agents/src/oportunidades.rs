@@ -172,6 +172,18 @@ pub fn avaliar(c: &Value, f: &Filtro, agora_ms: f64) -> Option<Oportunidade> {
     })
 }
 
+/// Onde ficam as oportunidades guardadas pela varredura (Durable Object no Worker).
+#[allow(async_fn_in_trait)]
+pub trait OportunidadeStore {
+    /// Oportunidades da última varredura com pelo menos `dias_min` dias de prazo,
+    /// da mais para a menos relevante. Devolve também a data da varredura.
+    async fn listar_oportunidades(
+        &self,
+        dias_min: i64,
+        limite: usize,
+    ) -> Result<(Option<String>, Vec<Oportunidade>), String>;
+}
+
 /// Ordena da mais para a menos relevante (pontos, depois maior valor).
 pub fn ordenar(v: &mut [Oportunidade]) {
     v.sort_by(|a, b| {

@@ -280,6 +280,16 @@ impl MemoryStore for Mem {
     }
 }
 
+impl qwm_agents::oportunidades::OportunidadeStore for Mem {
+    async fn listar_oportunidades(
+        &self,
+        _dias_min: i64,
+        _limite: usize,
+    ) -> Result<(Option<String>, Vec<qwm_agents::oportunidades::Oportunidade>), String> {
+        Ok((None, Vec::new()))
+    }
+}
+
 impl Auditor for Mem {
     async fn auditar(&self, e: Evento) -> Result<(), String> {
         self.eventos.borrow_mut().push(e);

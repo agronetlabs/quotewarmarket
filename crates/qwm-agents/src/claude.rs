@@ -576,6 +576,16 @@ mod tests {
                 self.0.carregar(d).await
             }
         }
+        impl crate::oportunidades::OportunidadeStore for SemAuditoria {
+            async fn listar_oportunidades(
+                &self,
+                d: i64,
+                l: usize,
+            ) -> Result<(Option<String>, Vec<crate::oportunidades::Oportunidade>), String>
+            {
+                self.0.listar_oportunidades(d, l).await
+            }
+        }
         impl crate::audit::Auditor for SemAuditoria {
             async fn auditar(&self, _: Evento) -> Result<(), String> {
                 Err("fora do ar".into())

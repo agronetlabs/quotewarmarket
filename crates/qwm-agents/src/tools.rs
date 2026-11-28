@@ -178,6 +178,7 @@ pub async fn executar<H: Http, S: Backend>(
         "painel_aprovacoes" => painel(parse(input)?, ctx).await,
         "consultar_memoria" => consultar_memoria(parse(input)?, ctx).await,
         "registrar_memoria" => registrar_memoria(parse(input)?, ctx).await,
+        "listar_oportunidades" => listar_oportunidades(parse(input)?, ctx).await,
         outro => Err(format!("ferramenta desconhecida: {outro}")),
     }
 }
@@ -266,6 +267,67 @@ async fn registrar_memoria<H: Http, S: Backend>(
     Ok(
         json!({"id": gravada.id, "diretoria": gravada.diretoria, "mensagem": "Registrado na memória."}),
     )
+}
+
+#[derive(Deserialize)]
+struct ListarOpIn {
+    dias_min: i64,
+    limite: i64,
+    palavra: String,
+}
+
+async fn listar_oportunidades<H: Http, S: Backend>(
+    q: ListarOpIn,
+    ctx: &ToolCtx<'_, H, S>,
+) -> Result<Value, String> {
+    use crate::oportunidades::{contem_palavra, normalizar};
+    let limite = q.limite.clamp(1, 50) as usize;
+    let (varredura, todas) = ctx
+        .sink
+        .listar_oportunidades(q.dias_min.max(0), 1000)
+        .await?;
+    let p = normalizar(q.palavra.trim());
+    let lista: Vec<_> = todas
+        .into_iter()
+        .filter(|o| p.is_empty() || contem_palavra(&normalizar(&o.objeto), &p))
+        .collect();
+    let total = lista.len();
+    Ok(json!({
+        "aviso": "Resultado da varredura automática do PNCP (sem IA). Confira o edital no link antes de qualquer decisão.",
+        "ultima_varredura": varredura,
+        "total_encontrado": total,
+        "oportunidades": lista.into_iter().take(limite).map(|o| json!({
+            "numero_controle_pncp": o.numero_controle_pncp,
+            "objeto": o.objeto,
+            "orgao": o.orgao,
+            "uf": o.uf,
+            "municipio": o.municipio,
+            "valor_estimado": o.valor_estimado.map(|v| brl((v * 100.0).round() as Cents)),
+            "encerramento_propostas": o.encerramento_propostas,
+            "dias_restantes": o.dias_restantes,
+            "palavras_encontradas": o.palavras_encontradas,
+            "pontos": o.pontos,
+            "link_sistema_origem": o.link_sistema_origem,
+        })).collect::<Vec<_>>(),
+    }))
+}
+
+pub fn def_listar_oportunidades() -> Value {
+    json!({
+        "name": "listar_oportunidades",
+        "description": "Lista as licitações com proposta aberta encontradas pela varredura diária automática do PNCP (SC, PR e RS; filtro por palavras-chave do catálogo, valor e prazo), da mais para a menos relevante. Use para 'quais oportunidades temos hoje'. Para outras UFs ou períodos, use a busca direta no PNCP.",
+        "strict": true,
+        "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["dias_min", "limite", "palavra"],
+            "properties": {
+                "dias_min": {"type": "integer", "description": "Dias mínimos até o fim das propostas. 0 para todas."},
+                "limite": {"type": "integer", "description": "Quantas devolver, de 1 a 50."},
+                "palavra": {"type": "string", "description": "Filtra pelo objeto (palavra inteira). Vazio para todas."}
+            }
+        }
+    })
 }
 
 pub fn def_consultar_memoria() -> Value {
@@ -686,6 +748,69 @@ pub(crate) mod tests {
                 .collect())
         }
     }
+    impl crate::oportunidades::OportunidadeStore for MemSink {
+        async fn listar_oportunidades(
+            &self,
+            dias_min: i64,
+            limite: usize,
+        ) -> Result<(Option<String>, Vec<crate::oportunidades::Oportunidade>), String> {
+            let base =
+                |n: &str, obj: &str, dias: i64, pontos: u32| crate::oportunidades::Oportunidade {
+                    numero_controle_pncp: n.into(),
+                    objeto: obj.into(),
+                    orgao: "Prefeitura".into(),
+                    uf: "SC".into(),
+                    municipio: "Floripa".into(),
+                    modalidade: "Pregão - Eletrônico".into(),
+                    valor_estimado: Some(12_345.6),
+                    encerramento_propostas: "2026-12-10T08:00:00".into(),
+                    dias_restantes: dias,
+                    link_sistema_origem: None,
+                    palavras_encontradas: vec![],
+                    pontos,
+                };
+            let v = vec![
+                base("A-1/2026", "Aquisição de cabos", 10, 21),
+                base("B-1/2026", "Gêneros alimentícios", 2, 12),
+            ];
+            Ok((
+                Some("2026-11-28".into()),
+                v.into_iter()
+                    .filter(|o| o.dias_restantes >= dias_min)
+                    .take(limite)
+                    .collect(),
+            ))
+        }
+    }
+
+    #[test]
+    fn lists_opportunities_with_filters() {
+        let (h, s) = (NoHttp, MemSink::default());
+        let r = block_on(executar(
+            "listar_oportunidades",
+            &json!({"dias_min": 0, "limite": 10, "palavra": ""}),
+            &ctx(&h, &s),
+        ))
+        .unwrap();
+        assert_eq!(r["total_encontrado"], 2);
+        assert_eq!(r["oportunidades"][0]["valor_estimado"], "R$ 12.345,60");
+        let r = block_on(executar(
+            "listar_oportunidades",
+            &json!({"dias_min": 5, "limite": 10, "palavra": ""}),
+            &ctx(&h, &s),
+        ))
+        .unwrap();
+        assert_eq!(r["total_encontrado"], 1);
+        let r = block_on(executar(
+            "listar_oportunidades",
+            &json!({"dias_min": 0, "limite": 10, "palavra": "CABO"}),
+            &ctx(&h, &s),
+        ))
+        .unwrap();
+        assert_eq!(r["oportunidades"][0]["numero_controle_pncp"], "A-1/2026");
+        assert_eq!(r["ultima_varredura"], "2026-11-28");
+    }
+
     impl crate::audit::Auditor for MemSink {
         async fn auditar(&self, e: Evento) -> Result<(), String> {
             self.2.borrow_mut().push(e);
