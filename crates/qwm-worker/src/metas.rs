@@ -127,11 +127,12 @@ pub async fn ir(req: &Request, env: &Env, id: &str) -> Result<Response> {
         // O clique nunca impede o redirecionamento.
         let _ = do_fetch(env, "METAS", "/clique", Method::Post, Some(body)).await;
     }
-    let resp = Response::redirect_with_status(Url::parse(destino)?, 302)?;
-    resp.headers().set("cache-control", "no-store")?;
-    resp.headers()
-        .set("referrer-policy", "strict-origin-when-cross-origin")?;
-    Ok(resp)
+    // Os cabeçalhos de Response::redirect são imutáveis: monta a resposta à mão.
+    let headers = Headers::new();
+    headers.set("location", Url::parse(destino)?.as_str())?;
+    headers.set("cache-control", "no-store")?;
+    headers.set("referrer-policy", "strict-origin-when-cross-origin")?;
+    Ok(Response::empty()?.with_status(302).with_headers(headers))
 }
 
 async fn auditar(env: &Env, detalhes: Value) -> Result<()> {
