@@ -9,6 +9,8 @@
 //! - `GET  /api/custos`
 //! - `GET  /api/memoria?consulta=...&diretoria=todas`
 //! - `POST /api/memoria` `{ diretoria, tipo, titulo, conteudo, fonte }` (autor: humano)
+//! - `GET  /api/oportunidades?dias_min=3&desde=AAAA-MM-DD&limite=100`
+//! - `POST /api/oportunidades/varrer` (varredura manual; a automática roda todo dia às 06:00 de Brasília)
 //!
 //! Segredos: `ANTHROPIC_API_KEY`, `QWM_ADMIN_TOKEN`. Sem o token configurado,
 //! tudo é recusado (falha fechada).
@@ -26,11 +28,13 @@ use worker::*;
 mod aprovacoes;
 mod auditoria;
 mod memoria;
+mod oportunidades;
 pub use aprovacoes::Aprovacoes;
 pub use auditoria::Auditoria;
 pub use memoria::Memoria;
+pub use oportunidades::Oportunidades;
 
-struct FetchHttp;
+pub(crate) struct FetchHttp;
 
 impl Http for FetchHttp {
     async fn send(&self, r: HttpRequest) -> std::result::Result<HttpResponse, String> {
@@ -59,7 +63,7 @@ impl Http for FetchHttp {
 }
 
 /// Fila de aprovação, memória e auditoria, cada uma no seu Durable Object.
-struct DoSink<'a>(&'a Env);
+pub(crate) struct DoSink<'a>(pub(crate) &'a Env);
 
 async fn do_json<T: for<'de> Deserialize<'de>>(
     env: &Env,
@@ -136,7 +140,7 @@ impl Auditor for DoSink<'_> {
     }
 }
 
-async fn do_fetch(
+pub(crate) async fn do_fetch(
     env: &Env,
     binding: &str,
     path: &str,
@@ -352,6 +356,15 @@ async fn memoria_gravar(mut req: Request, env: &Env) -> Result<Response> {
     Response::from_json(&gravada)
 }
 
+/// Varredura diária do PNCP (gatilho cron em wrangler.toml). Sem IA.
+#[event(scheduled)]
+async fn agendado(_ev: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
+    match oportunidades::varrer(&env).await {
+        Ok(r) => console_log!("varredura PNCP: {r}"),
+        Err(e) => console_error!("varredura PNCP falhou: {e}"),
+    }
+}
+
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     if !autorizado(&req, &env) {
@@ -385,6 +398,15 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         (Method::Get, ["api", "custos"]) => repassar(&env, "AUDITORIA", "/custos").await,
         (Method::Get, ["api", "memoria"]) => memoria_consultar(&req, &env).await,
         (Method::Post, ["api", "memoria"]) => memoria_gravar(req, &env).await,
+        (Method::Get, ["api", "oportunidades"]) => {
+            repassar(&env, "OPORTUNIDADES", &format!("/listar{query}")).await
+        }
+        (Method::Post, ["api", "oportunidades", "varrer"]) => {
+            match oportunidades::varrer(&env).await {
+                Ok(r) => Response::from_json(&r),
+                Err(e) => erro(502, &e),
+            }
+        }
         _ => erro(404, "rota não encontrada"),
     }
 }

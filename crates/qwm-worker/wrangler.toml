@@ -26,14 +26,34 @@ class_name = "Memoria"
 tag = "v1"
 new_sqlite_classes = ["Aprovacoes"]
 
+[[durable_objects.bindings]]
+name = "OPORTUNIDADES"
+class_name = "Oportunidades"
+
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Auditoria", "Memoria"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Oportunidades"]
+
+# Varredura diária do PNCP: 09:00 UTC = 06:00 de Brasília
+[triggers]
+crons = ["0 9 * * *"]
 
 [vars]
 # Alçadas em centavos. 0 = tudo vai para aprovação humana.
 QWM_ALCADA_LANCE_CENTAVOS = "0"
 QWM_ALCADA_ADJUDICACAO_CENTAVOS = "0"
+# Varredura do PNCP. Palavras-chave iniciais tiradas dos segmentos do Modelo de
+# Negócio do Mercado Cotação (supermercados, materiais elétricos, construção,
+# ferramentas, insumo industrial). Ajuste à vontade.
+QWM_PNCP_UFS = "SC,PR,RS"
+QWM_PNCP_MODALIDADES = "6"
+QWM_PNCP_PALAVRAS = "material elétrico,materiais elétricos,cabo,disjuntor,lâmpada,construção,cimento,parafuso,tinta,ferramenta,gêneros alimentícios,alimentos,detergente,material de limpeza,higiene,insumo industrial,EPI,equipamento de proteção individual"
+QWM_PNCP_VALOR_MIN = "5000"
+QWM_PNCP_DIAS_MIN = "3"
 
 # Segredos (configurar com `bunx wrangler@4.164.0 secret put NOME`):
 #   ANTHROPIC_API_KEY
