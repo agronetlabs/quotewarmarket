@@ -28,10 +28,12 @@ use worker::*;
 mod aprovacoes;
 mod auditoria;
 mod memoria;
+mod ofertas;
 mod oportunidades;
 pub use aprovacoes::Aprovacoes;
 pub use auditoria::Auditoria;
 pub use memoria::Memoria;
+pub use ofertas::Ofertas;
 pub use oportunidades::Oportunidades;
 
 pub(crate) struct FetchHttp;
@@ -188,7 +190,7 @@ pub(crate) async fn do_fetch(
     stub.fetch_with_request(req).await
 }
 
-fn secret(env: &Env, name: &str) -> Option<String> {
+pub(crate) fn secret(env: &Env, name: &str) -> Option<String> {
     env.secret(name)
         .ok()
         .map(|s| s.to_string())
@@ -226,7 +228,7 @@ fn autorizado(req: &Request, env: &Env) -> bool {
         .is_some_and(|t| mesmo_token(t, &token))
 }
 
-fn erro(status: u16, msg: &str) -> Result<Response> {
+pub(crate) fn erro(status: u16, msg: &str) -> Result<Response> {
     Ok(Response::from_json(&json!({"erro": msg}))?.with_status(status))
 }
 
@@ -384,17 +386,29 @@ async fn memoria_gravar(mut req: Request, env: &Env) -> Result<Response> {
     Response::from_json(&gravada)
 }
 
-/// Varredura diária do PNCP (gatilho cron em wrangler.toml). Sem IA.
+/// Gatilhos em wrangler.toml: `0 9 * * *` varredura do PNCP (sem IA);
+/// `0 * * * *` publica (ou simula) a próxima oferta aprovada na Página.
 #[event(scheduled)]
-async fn agendado(_ev: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
-    match oportunidades::varrer(&env).await {
-        Ok(r) => console_log!("varredura PNCP: {r}"),
-        Err(e) => console_error!("varredura PNCP falhou: {e}"),
+async fn agendado(ev: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
+    if ev.cron() == "0 9 * * *" {
+        match oportunidades::varrer(&env).await {
+            Ok(r) => console_log!("varredura PNCP: {r}"),
+            Err(e) => console_error!("varredura PNCP falhou: {e}"),
+        }
+    } else {
+        match ofertas::publicar_proxima(&env).await {
+            Ok(r) => console_log!("esteira Facebook: {r}"),
+            Err(e) => console_error!("esteira Facebook falhou: {e}"),
+        }
     }
 }
 
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    // API privada: pede aos robôs de busca que não indexem nada.
+    if req.method() == Method::Get && req.path() == "/robots.txt" {
+        return Response::ok("User-agent: *\nDisallow: /\n");
+    }
     if !autorizado(&req, &env) {
         return erro(401, "não autorizado");
     }
@@ -431,6 +445,20 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         }
         (Method::Post, ["api", "oportunidades", "varrer"]) => {
             match oportunidades::varrer(&env).await {
+                Ok(r) => Response::from_json(&r),
+                Err(e) => erro(502, &e),
+            }
+        }
+        (Method::Post, ["api", "ofertas"]) => ofertas::criar(req, &env).await,
+        (Method::Get, ["api", "ofertas"]) => {
+            repassar(&env, "OFERTAS", &format!("/listar{query}")).await
+        }
+        (Method::Post, ["api", "ofertas", id, acao @ ("aprovar" | "rejeitar")]) => {
+            let (id, aprovar) = (id.to_string(), *acao == "aprovar");
+            ofertas::decidir(req, &env, &id, aprovar).await
+        }
+        (Method::Post, ["api", "ofertas", "publicar-proxima"]) => {
+            match ofertas::publicar_proxima(&env).await {
                 Ok(r) => Response::from_json(&r),
                 Err(e) => erro(502, &e),
             }

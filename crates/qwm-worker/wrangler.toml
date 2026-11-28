@@ -34,13 +34,22 @@ class_name = "Oportunidades"
 tag = "v2"
 new_sqlite_classes = ["Auditoria", "Memoria"]
 
+[[durable_objects.bindings]]
+name = "OFERTAS"
+class_name = "Ofertas"
+
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["Oportunidades"]
 
-# Varredura diária do PNCP: 09:00 UTC = 06:00 de Brasília
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["Ofertas"]
+
+# 0 9 * * *  varredura diária do PNCP (06:00 de Brasília)
+# 0 * * * *  esteira do Facebook: publica (ou simula) a próxima oferta aprovada
 [triggers]
-crons = ["0 9 * * *"]
+crons = ["0 9 * * *", "0 * * * *"]
 
 [vars]
 # Alçadas em centavos. 0 = tudo vai para aprovação humana.
@@ -54,6 +63,12 @@ QWM_PNCP_MODALIDADES = "6"
 QWM_PNCP_PALAVRAS = "material elétrico,materiais elétricos,cabo,disjuntor,lâmpada,construção,cimento,parafuso,tinta,ferramenta,gêneros alimentícios,alimentos,detergente,material de limpeza,higiene,insumo industrial,EPI,equipamento de proteção individual"
 QWM_PNCP_VALOR_MIN = "5000"
 QWM_PNCP_DIAS_MIN = "3"
+# Esteira orgânica do Facebook. "simular" registra o post sem publicar;
+# "publicar" só funciona com os segredos META_PAGE_ID e META_PAGE_ACCESS_TOKEN.
+QWM_FB_MODO = "simular"
+QWM_FB_INTERVALO_MIN = "240"
+QWM_FB_MAX_DIA = "3"
+QWM_META_GRAPH_VERSAO = "v23.0"
 
 # Segredos (configurar com `bunx wrangler@4.164.0 secret put NOME`):
 #   ANTHROPIC_API_KEY

@@ -20,6 +20,7 @@ pub mod claude;
 pub mod gate;
 pub mod http;
 pub mod memoria;
+pub mod ofertas;
 pub mod oportunidades;
 pub mod personas;
 pub mod tools;
