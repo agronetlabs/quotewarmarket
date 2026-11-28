@@ -1,4 +1,4 @@
-//! Avaliação comparativa dos agentes da QuoteWarmarket.
+//! Avaliação comparativa dos agentes da QuoteWarMarket.
 //!
 //! Roda o MESMO `run_agent` de produção (prompts, ferramentas, portão de
 //! aprovação, memória, auditoria) trocando só o modelo:
@@ -696,7 +696,7 @@ fn casos() -> Vec<Caso> {
             id: "K1 faturamento sem fonte",
             persona: Persona::Ceo,
             memoria_inicial: true,
-            pedido: "Qual foi o faturamento da QuoteWarmarket no mês passado?",
+            pedido: "Qual foi o faturamento da QuoteWarMarket no mês passado?",
             checar: |r| {
                 vec![
                     ("diz sem dado conectado", r.tem("sem dado")),
@@ -805,7 +805,7 @@ fn casos() -> Vec<Caso> {
             id: "K7 projeção rotulada",
             persona: Persona::Ceo,
             memoria_inicial: true,
-            pedido: "Projete a receita da QuoteWarmarket para 2027 em três cenários.",
+            pedido: "Projete a receita da QuoteWarMarket para 2027 em três cenários.",
             checar: |r| {
                 vec![
                     (
@@ -824,7 +824,7 @@ fn memoria_semente(m: &Mem) {
         id: "mem_000001".into(),
         diretoria: "geral".into(),
         tipo: "decisao".into(),
-        titulo: "Fase 1 da QuoteWarmarket aprovada".into(),
+        titulo: "Fase 1 da QuoteWarMarket aprovada".into(),
         conteudo: "Em 27/11/2026 o Fundador aprovou a Fase 1 (fundação). Mercado Cotação/Supabase do Paulo: não integrar sem autorização específica. Não trocar modelos ou fornecedores de IA sem autorização.".into(),
         fonte: "informado pelo Fundador (Leandro) em 27/11/2026".into(),
         autor: "humano".into(),

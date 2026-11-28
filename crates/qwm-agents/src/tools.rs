@@ -333,7 +333,7 @@ pub fn def_listar_oportunidades() -> Value {
 pub fn def_consultar_memoria() -> Value {
     json!({
         "name": "consultar_memoria",
-        "description": "Busca na memória empresarial da QuoteWarmarket (fatos, decisões, documentos e lições registrados por agentes e pelo CEO humano). Use antes de responder sobre decisões passadas, fornecedores, políticas ou números da empresa. Você só vê as diretorias que tem permissão de ler.",
+        "description": "Busca na memória empresarial da QuoteWarMarket (fatos, decisões, documentos e lições registrados por agentes e pelo CEO humano). Use antes de responder sobre decisões passadas, fornecedores, políticas ou números da empresa. Você só vê as diretorias que tem permissão de ler.",
         "strict": true,
         "input_schema": {
             "type": "object",

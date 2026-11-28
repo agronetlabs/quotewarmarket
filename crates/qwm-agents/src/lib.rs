@@ -1,4 +1,4 @@
-//! Agentes de IA da QuoteWarmarket.
+//! Agentes de IA da QuoteWarMarket.
 //!
 //! Princípios:
 //! - **Conta de dinheiro nunca é feita pelo modelo.** Economia, ranking e fee

@@ -169,8 +169,8 @@ pub fn pode_publicar(
         && ultimo_ms.is_none_or(|u| agora_ms - u >= intervalo_min as f64 * 60_000.0)
 }
 
-const PROMPT_COPY: &str = "Você é a função de textos da diretoria de Marketing da QuoteWarmarket (assistente de IA). \
-Escreva 3 posts curtos para a Página da QuoteWarmarket no Facebook divulgando a oferta abaixo. Regras: \
+const PROMPT_COPY: &str = "Você é a função de textos da diretoria de Marketing da QuoteWarMarket (assistente de IA). \
+Escreva 3 posts curtos para a Página da QuoteWarMarket no Facebook divulgando a oferta abaixo. Regras: \
 use só os fatos dados (não invente frete, parcelamento, estoque, prazo ou avaliação que não estejam nos detalhes); \
 cite apenas os preços informados, no formato R$ 1.234,56; nada de urgência falsa (\"últimas unidades\", \"só hoje\") \
 se não estiver nos detalhes; cada post com abertura diferente; no máximo 2 emojis; termine com a frase \
