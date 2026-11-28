@@ -466,6 +466,10 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             let (id, aprovar) = (id.to_string(), *acao == "aprovar");
             ofertas::decidir(req, &env, &id, aprovar).await
         }
+        (Method::Post, ["api", "ofertas", id, "publicada-manual"]) => {
+            let id = id.to_string();
+            ofertas::marcar_publicada_manual(req, &env, &id).await
+        }
         (Method::Post, ["api", "ofertas", "publicar-proxima"]) => {
             match ofertas::publicar_proxima(&env).await {
                 Ok(r) => Response::from_json(&r),

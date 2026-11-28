@@ -133,6 +133,50 @@ pub async fn decidir(mut req: Request, env: &Env, id: &str, aprovar: bool) -> Re
     Ok(Response::from_json(&v)?.with_status(s))
 }
 
+#[derive(Deserialize)]
+struct ManualIn {
+    por: String,
+    onde: String,
+}
+
+/// Registra uma oferta aprovada que foi publicada à mão (fora da API), para a
+/// esteira não publicar de novo. Fica na auditoria com quem publicou e onde.
+pub async fn marcar_publicada_manual(mut req: Request, env: &Env, id: &str) -> Result<Response> {
+    let Ok(m) = req.json::<ManualIn>().await else {
+        return crate::erro(
+            400,
+            "corpo: { \"por\": \"nome\", \"onde\": \"Página/URL\" }",
+        );
+    };
+    if m.por.trim().is_empty() || m.onde.trim().is_empty() {
+        return crate::erro(400, "informe quem publicou e onde");
+    }
+    let (_, lista) = do_json(env, "/listar?status=aprovada", Method::Get, None)
+        .await
+        .map_err(Error::RustError)?;
+    let aprovada = lista["ofertas"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|o| o["id"] == id);
+    if !aprovada {
+        return crate::erro(409, "só oferta aprovada pode ser marcada como publicada");
+    }
+    let body = json!({"id": id, "status": "publicada", "id_post": format!("manual: {}", m.onde), "erro": null}).to_string();
+    let (s, v) = do_json(env, "/registrar_envio", Method::Post, Some(body))
+        .await
+        .map_err(Error::RustError)?;
+    if s == 200 {
+        let ev = Evento {
+            tipo: "publicacao_facebook".into(),
+            agente: "humano".into(),
+            detalhes: json!({"acao": "publicada_manual", "oferta": id, "por": m.por, "onde": m.onde}),
+        };
+        DoSink(env).auditar(ev).await.map_err(Error::RustError)?;
+    }
+    Ok(Response::from_json(&v)?.with_status(s))
+}
+
 /// Chamado pelo cron de hora em hora: publica (ou simula) a próxima aprovada.
 pub async fn publicar_proxima(env: &Env) -> std::result::Result<Value, String> {
     let intervalo: u32 = var(env, "QWM_FB_INTERVALO_MIN", "240")
