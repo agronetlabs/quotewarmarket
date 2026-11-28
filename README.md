@@ -192,6 +192,23 @@ Permissões da memória (código em `crates/qwm-agents/src/memoria.rs`):
 
 Se a auditoria não gravar, o agente para com erro em vez de seguir sem registro.
 
+### Varredura diária do PNCP
+
+Todo dia às 06:00 de Brasília (cron `0 9 * * *`) o Worker lê as licitações **com proposta aberta** no PNCP (`contratacoes/proposta`), sem usar IA, e guarda as que passam no filtro:
+
+- objeto contém alguma palavra-chave **inteira** (aceita plural; "EPI" não casa "repintura");
+- valor estimado ≥ `QWM_PNCP_VALOR_MIN` (licitação sem valor informado passa);
+- faltam ≥ `QWM_PNCP_DIAS_MIN` dias para o fim das propostas.
+
+Pontuação: 10 por palavra encontrada + 1 a 3 pelo valor + 1 a 2 pelo prazo. Configuração em `crates/qwm-worker/wrangler.toml` (`QWM_PNCP_UFS`, `QWM_PNCP_MODALIDADES`, `QWM_PNCP_PALAVRAS`, `QWM_PNCP_VALOR_MIN`, `QWM_PNCP_DIAS_MIN`). As palavras iniciais vêm dos segmentos do Modelo de Negócio do Mercado Cotação.
+
+| Rota | Faz |
+|---|---|
+| `GET /api/oportunidades?dias_min=3&desde=AAAA-MM-DD&limite=100` | Oportunidades confirmadas pela última varredura, da mais para a menos relevante (`todas=1` inclui as de varreduras anteriores) |
+| `POST /api/oportunidades/varrer` | Roda a varredura na hora (~9 min para SC, PR e RS) |
+
+Cada varredura entra na trilha de auditoria (`varredura_pncp`).
+
 ### Fila de aprovação
 
 | Rota | Faz |
