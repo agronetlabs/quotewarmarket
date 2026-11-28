@@ -432,12 +432,15 @@ function rMetas() {
   kpi("Conversão", pct(a.conversao_bps), `${NUM.format(a.pedidos)} pedidos / ${NUM.format(a.cliques)} cliques`) +
   kpi("Cancelamento", pct(a.cancelamento_bps), `${NUM.format(a.cancelamentos)} cancelamentos`, (a.cancelamento_bps || 0) > 1000 ? "warn" : "") +
   kpi("Ticket médio", brl(a.ticket_medio_centavos), "pedidos aprovados ÷ pedidos") +
-  kpi("Dias registrados", a.dias_registrados, r.hoje_registrado ? "hoje já registrado" : "hoje ainda não registrado", r.hoje_registrado ? "" : "warn");
+  kpi("Dias registrados", a.dias_registrados, r.hoje_registrado ? "hoje já registrado" : "hoje ainda não registrado", r.hoje_registrado ? "" : "warn") +
+  kpi("Cliques no site (automático)", NUM.format(r.cliques_site?.acumulado || 0), `${NUM.format(r.cliques_site?.hoje || 0)} hoje · contados pela vitrine, sem robôs`) +
+  kpi("Cliques por oferta", "", (d.cliques || []).length ? Object.entries((d.cliques || []).reduce((m, c) => { Object.entries(c.por_oferta || {}).forEach(([k, v]) => m[k] = (m[k] || 0) + v); return m; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${esc(k)}: ${v}`).join(" · ") : "nenhum clique ainda");
  if (d.config) {
   const f = $("#fCfg"); f.meta.value = (d.config.meta_pedidos_centavos / 100).toLocaleString("pt-BR", {minimumFractionDigits: 2}); f.taxa.value = (d.config.taxa_comissao_bps / 100).toLocaleString("pt-BR"); f.inicio.value = d.config.inicio; f.prazo.value = d.config.prazo;
   $("#cfgInfo").textContent = "Definida por " + d.config.definida_por;
  }
  if (!$("#fDia").data.value) $("#fDia").data.value = r.hoje;
+ if ($("#fDia").data.value === r.hoje && +$("#fDia").cliques.value === 0 && r.cliques_site?.hoje) $("#fDia").cliques.value = r.cliques_site.hoje;
  const dias = (d.dias || []).slice().reverse();
  $("#tDias").innerHTML = dias.length ? `<tr><th>Data</th><th class="r">Cliques</th><th class="r">Pedidos</th><th class="r">Aprovados</th><th class="r">Comissão</th><th class="r">Cancel.</th><th class="r">Custos</th><th>Nota</th><th>Por</th></tr>` +
   dias.map(x => `<tr><td>${dlocal(x.data)}</td><td class="r tnum">${NUM.format(x.cliques)}</td><td class="r tnum">${NUM.format(x.pedidos)}</td><td class="r tnum">${brl(x.pedidos_aprovados_centavos)}</td><td class="r tnum">${brl(x.comissao_confirmada_centavos)}</td><td class="r tnum">${x.cancelamentos}</td><td class="r tnum">${brl(x.custo_midia_centavos + x.custo_ferramentas_centavos + x.custo_producao_centavos + x.custo_atendimento_centavos)}</td><td class="small muted">${esc(x.nota)}</td><td class="small dim">${esc(x.registrado_por)}</td></tr>`).join("")

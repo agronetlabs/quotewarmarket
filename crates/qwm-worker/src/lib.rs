@@ -422,6 +422,13 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     if req.method() == Method::Get && req.path() == "/robots.txt" {
         return Response::ok("User-agent: *\nDisallow: /\n");
     }
+    // Link de saída rastreado: conta o clique e redireciona ao afiliado.
+    if matches!(req.method(), Method::Get | Method::Head)
+        && let Some(id) = req.path().strip_prefix("/go/")
+    {
+        let id = id.trim_end_matches('/').to_string();
+        return metas::ir(&req, &env, &id).await;
+    }
     // Vitrine pública do site: só ofertas publicadas, sem dados internos.
     if req.path() == "/publico/ofertas" {
         let origem = req.headers().get("origin")?.unwrap_or_default();

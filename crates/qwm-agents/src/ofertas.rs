@@ -290,6 +290,7 @@ pub fn vitrine(lista: &[Oferta], agora_ms: f64) -> Vec<Value> {
         .take(VITRINE_MAX)
         .map(|o| {
             json!({
+                "id": o.id,
                 "titulo": o.entrada.titulo,
                 "preco_centavos": o.entrada.preco_centavos,
                 "preco_antigo_centavos": o.entrada.preco_antigo_centavos,
@@ -302,9 +303,38 @@ pub fn vitrine(lista: &[Oferta], agora_ms: f64) -> Vec<Value> {
         .collect()
 }
 
+/// Destino do redirecionamento `/go/{id}`: só oferta publicada de verdade,
+/// com link https. Ofertas antigas continuam redirecionando (o link vale).
+pub fn destino_publico<'a>(lista: &'a [Oferta], id: &str) -> Option<&'a str> {
+    lista
+        .iter()
+        .find(|o| o.id == id)
+        .filter(|o| o.status == StatusOferta::Publicada && !eh_teste(o))
+        .map(|o| o.entrada.link_afiliado.as_str())
+        .filter(|l| l.starts_with("https://"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn redirect_only_for_real_published_offers() {
+        let mut rej = publicada("of_2", "Rejeitada", 1.0);
+        rej.status = StatusOferta::Rejeitada;
+        let mut http = publicada("of_3", "Sem https", 1.0);
+        http.entrada.link_afiliado = "http://meli.la/x".into();
+        let lista = vec![
+            publicada("of_1", "Kit potes", 1.0),
+            rej,
+            http,
+            publicada("of_4", "TESTE - fone", 1.0),
+        ];
+        assert_eq!(destino_publico(&lista, "of_1"), Some("https://meli.la/abc"));
+        for id in ["of_2", "of_3", "of_4", "of_9"] {
+            assert_eq!(destino_publico(&lista, id), None, "{id}");
+        }
+    }
 
     fn publicada(id: &str, titulo: &str, quando: f64) -> Oferta {
         Oferta {

@@ -85,6 +85,35 @@ pub fn hoje_brasilia(agora_ms: f64) -> String {
     data_civil(ms.div_euclid(86_400_000))
 }
 
+/// Cliques rastreados pelo site em um dia (rota `/go/{id}`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cliques {
+    pub data: String,
+    pub total: i64,
+    pub por_oferta: std::collections::BTreeMap<String, i64>,
+}
+
+/// Robôs de busca e prévias de link não contam como clique.
+pub fn eh_robo(user_agent: &str) -> bool {
+    let ua = user_agent.to_lowercase();
+    ua.is_empty()
+        || [
+            "bot",
+            "crawl",
+            "spider",
+            "slurp",
+            "facebookexternalhit",
+            "preview",
+            "curl",
+            "wget",
+            "python",
+            "headless",
+            "monitor",
+        ]
+        .iter()
+        .any(|m| ua.contains(m))
+}
+
 pub fn validar_config(c: &Config) -> Result<(), String> {
     if c.meta_pedidos_centavos < 0 {
         return Err("meta não pode ser negativa".into());
@@ -145,6 +174,16 @@ fn bps(parte: i64, todo: i64) -> Option<i64> {
 
 /// Painel "Hoje / Acumulado / Decisão" do manual, com meta restante e média diária.
 pub fn resumo(cfg: Option<&Config>, dias: &[Dia], hoje: &str) -> Value {
+    resumo_com_cliques(cfg, dias, &[], hoje)
+}
+
+/// Como `resumo`, somando os cliques que o próprio site rastreou.
+pub fn resumo_com_cliques(
+    cfg: Option<&Config>,
+    dias: &[Dia],
+    site: &[Cliques],
+    hoje: &str,
+) -> Value {
     let (ini, fim) = cfg
         .and_then(|c| Some((dias_civis(&c.inicio)?, dias_civis(&c.prazo)?)))
         .unwrap_or((i64::MIN, i64::MAX));
@@ -182,9 +221,17 @@ pub fn resumo(cfg: Option<&Config>, dias: &[Dia], hoje: &str) -> Value {
         })
     });
 
+    let rastreados: i64 = site
+        .iter()
+        .filter(|c| dias_civis(&c.data).is_some_and(|x| x >= ini && x <= fim))
+        .map(|c| c.total)
+        .sum();
+    let rastreados_hoje = site.iter().find(|c| c.data == hoje).map_or(0, |c| c.total);
+
     json!({
         "hoje": hoje,
         "hoje_registrado": hoje_dia,
+        "cliques_site": {"acumulado": rastreados, "hoje": rastreados_hoje},
         "acumulado": {
             "dias_registrados": no_periodo.len(),
             "cliques": cliques,
@@ -288,6 +335,36 @@ mod tests {
         let r = resumo(Some(&cfg()), &[], "2027-01-05");
         assert_eq!(r["meta"]["dias_restantes"], 0);
         assert!(r["meta"]["media_diaria_necessaria_centavos"].is_null());
+    }
+
+    #[test]
+    fn site_clicks_and_bots() {
+        let c = vec![
+            Cliques {
+                data: "2026-11-28".into(),
+                total: 5,
+                ..Default::default()
+            },
+            Cliques {
+                data: "2026-11-29".into(),
+                total: 2,
+                ..Default::default()
+            },
+            Cliques {
+                data: "2026-11-01".into(),
+                total: 99,
+                ..Default::default()
+            },
+        ];
+        let r = resumo_com_cliques(Some(&cfg()), &[], &c, "2026-11-29");
+        assert_eq!(r["cliques_site"]["acumulado"], 7);
+        assert_eq!(r["cliques_site"]["hoje"], 2);
+        assert!(eh_robo("facebookexternalhit/1.1"));
+        assert!(eh_robo("Googlebot/2.1"));
+        assert!(eh_robo(""));
+        assert!(!eh_robo(
+            "Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile Safari/537.36"
+        ));
     }
 
     #[test]
