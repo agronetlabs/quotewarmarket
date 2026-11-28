@@ -119,7 +119,9 @@ pub async fn varrer(env: &Env) -> std::result::Result<Value, String> {
     }
     op::ordenar(&mut achadas);
 
-    let body = json!({"oportunidades": achadas, "dia": hoje, "varredura_id": format!("{agora:.0}")}).to_string();
+    let body =
+        json!({"oportunidades": achadas, "dia": hoje, "varredura_id": format!("{agora:.0}")})
+            .to_string();
     let mut r = crate::do_fetch(env, "OPORTUNIDADES", "/gravar", Method::Post, Some(body))
         .await
         .map_err(|e| e.to_string())?;
@@ -189,7 +191,8 @@ impl DurableObject for Oportunidades {
                     )
                     .await?;
                 }
-                st.put("ultima_varredura", &g.dia).await?;`n                st.put("ultima_varredura_id", &g.varredura_id).await?;
+                st.put("ultima_varredura", &g.dia).await?;
+                st.put("ultima_varredura_id", &g.varredura_id).await?;
                 Response::from_json(&json!({"novas": novas}))
             }
             (Method::Get, "/listar") => {
@@ -200,7 +203,9 @@ impl DurableObject for Oportunidades {
                         .map(|(_, v)| v.to_string())
                 };
                 let min_dias: i64 = q("dias_min").and_then(|v| v.parse().ok()).unwrap_or(0);
-                let so_novas_desde = q("desde");`n                let todas = q("todas").as_deref() == Some("1");`n                let ultima_id: Option<String> = st.get("ultima_varredura_id").await?;
+                let so_novas_desde = q("desde");
+                let todas = q("todas").as_deref() == Some("1");
+                let ultima_id: Option<String> = st.get("ultima_varredura_id").await?;
                 let limite: usize = q("limite")
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(100)
