@@ -97,6 +97,25 @@ h2{font-size:clamp(28px,3.6vw,42px);line-height:1.12;letter-spacing:-.025em;marg
 .chk{list-style:none;margin-top:18px}
 .chk li{padding:8px 0 8px 28px;position:relative;color:#d3d7df;font-size:16px}
 .chk li::before{content:"";position:absolute;left:0;top:13px;width:14px;height:14px;border-radius:4px;background:var(--goldbg);box-shadow:inset 0 0 0 1px rgba(227,176,75,.5)}
+/* vitrine */
+#vitrineBox{margin-top:56px}
+.vhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.vhead h3{font-size:22px;letter-spacing:-.015em}
+.vtag{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.pc{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-decoration:none;transition:border-color .2s,transform .2s}
+.pc:hover{border-color:rgba(227,176,75,.45);transform:translateY(-2px)}
+.pc .im{aspect-ratio:4/3;background:#fff;display:grid;place-items:center}
+.pc .im img{width:100%;height:100%;object-fit:contain}
+.pc .im.vazio{background:linear-gradient(135deg,var(--panel2),var(--bg2));color:var(--gold);font-size:34px}
+.pc .bd{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.pc .t{font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pc .pr{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.pc .pr b{font-size:21px;letter-spacing:-.01em}
+.pc .pr s{color:var(--dim);font-size:14px}
+.pc .off{background:rgba(63,191,134,.14);color:var(--ok);font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px}
+.pc .vi{color:var(--dim);font-size:12px}
+.pc .go{color:var(--gold2);font-size:14px;font-weight:600;margin-top:6px}
 /* faq */
 .faq{max-width:820px}
 details{border-bottom:1px solid var(--line);padding:20px 0}
@@ -267,6 +286,10 @@ footer a:hover{color:var(--text)}
     <p style="color:var(--muted);font-size:15px;margin-top:16px">Preço, estoque e condições são definidos pela loja e podem mudar. Confira os detalhes antes de comprar.</p>
    </div>
   </div>
+  <div class="wrap" id="vitrineBox" hidden>
+   <div class="vhead"><h3>Ofertas da semana</h3><span class="vtag">Publicidade · links de afiliado</span></div>
+   <div class="vgrid" id="vitrine" aria-live="polite"></div>
+  </div>
  </section>
 
  <section id="perguntas">
@@ -296,5 +319,37 @@ footer a:hover{color:var(--text)}
   <span><a href="#como-funciona">Como funciona</a><a href="#ofertas">Ofertas e afiliados</a><a href="https://www.facebook.com/quotewarmarket" target="_blank" rel="noopener">Facebook</a></span>
  </div>
 </footer>
+<script>
+(async () => {
+ try {
+  const r = await fetch("https://agentes.quotewarmarket.com/publico/ofertas", {credentials: "omit"});
+  if (!r.ok) return;
+  const {ofertas = []} = await r.json();
+  if (!ofertas.length) return;
+  const brl = c => (c / 100).toLocaleString("pt-BR", {style: "currency", currency: "BRL"});
+  const dia = ms => new Date(ms).toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"});
+  const grid = document.getElementById("vitrine");
+  for (const o of ofertas) {
+   if (!/^https:\/\//.test(o.link)) continue;
+   const a = document.createElement("a");
+   a.className = "pc"; a.href = o.link; a.target = "_blank"; a.rel = "sponsored nofollow noopener";
+   const im = document.createElement("div");
+   im.className = "im";
+   if (o.imagem_url) { const img = document.createElement("img"); img.src = o.imagem_url; img.alt = ""; img.loading = "lazy"; im.append(img); }
+   else { im.classList.add("vazio"); im.textContent = "♛"; }
+   const bd = document.createElement("div"); bd.className = "bd";
+   const t = document.createElement("div"); t.className = "t"; t.textContent = o.titulo;
+   const pr = document.createElement("div"); pr.className = "pr";
+   const b = document.createElement("b"); b.textContent = brl(o.preco_centavos); pr.append(b);
+   if (o.preco_antigo_centavos) { const s = document.createElement("s"); s.textContent = brl(o.preco_antigo_centavos); pr.append(s); }
+   if (o.desconto_pct) { const off = document.createElement("span"); off.className = "off"; off.textContent = "-" + o.desconto_pct + "%"; pr.append(off); }
+   const vi = document.createElement("div"); vi.className = "vi"; vi.textContent = "Preço visto em " + dia(o.visto_em_ms) + " · pode mudar";
+   const go = document.createElement("div"); go.className = "go"; go.textContent = "Ver na loja ↗";
+   bd.append(t, pr, vi, go); a.append(im, bd); grid.append(a);
+  }
+  if (grid.children.length) document.getElementById("vitrineBox").hidden = false;
+ } catch (_) { /* sem vitrine: a seção continua com o link da Página */ }
+})();
+</script>
 </body>
 </html>

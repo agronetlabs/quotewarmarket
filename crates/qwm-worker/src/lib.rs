@@ -422,6 +422,44 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     if req.method() == Method::Get && req.path() == "/robots.txt" {
         return Response::ok("User-agent: *\nDisallow: /\n");
     }
+    // Vitrine pública do site: só ofertas publicadas, sem dados internos.
+    if req.path() == "/publico/ofertas" {
+        let origem = req.headers().get("origin")?.unwrap_or_default();
+        let headers = Headers::new();
+        if matches!(
+            origem.as_str(),
+            "https://quotewarmarket.com" | "https://www.quotewarmarket.com"
+        ) {
+            headers.set("access-control-allow-origin", &origem)?;
+            headers.set("vary", "origin")?;
+        }
+        if req.method() == Method::Options {
+            headers.set("access-control-allow-methods", "GET")?;
+            return Ok(Response::empty()?.with_status(204).with_headers(headers));
+        }
+        if req.method() != Method::Get {
+            return erro(405, "só GET");
+        }
+        let mut r = do_fetch(
+            &env,
+            "OFERTAS",
+            "/listar?status=publicada",
+            Method::Get,
+            None,
+        )
+        .await?;
+        let v: Value = r.json().await?;
+        let lista: Vec<qwm_agents::ofertas::Oferta> =
+            serde_json::from_value(v["ofertas"].clone()).unwrap_or_default();
+        let itens = qwm_agents::ofertas::vitrine(&lista, Date::now().as_millis() as f64);
+        headers.set("cache-control", "public, max-age=300")?;
+        headers.set("content-type", "application/json; charset=utf-8")?;
+        let corpo = json!({
+            "ofertas": itens,
+            "aviso": "Links de afiliado: a QuoteWarMarket pode receber comissão pelas compras, sem custo adicional. Preço e estoque são da loja e podem mudar.",
+        });
+        return Ok(Response::ok(corpo.to_string())?.with_headers(headers));
+    }
     // Página do dashboard: só HTML, sem nenhum dado. Os dados vêm da API, que
     // continua exigindo o token. Em produção fica atrás do Cloudflare Access.
     if req.method() == Method::Get && matches!(req.path().as_str(), "/painel" | "/painel/") {

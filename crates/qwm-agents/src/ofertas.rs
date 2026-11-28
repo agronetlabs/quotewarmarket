@@ -262,9 +262,102 @@ pub async fn gerar_variacoes<H: Http, S: Backend>(
     Ok(posts)
 }
 
+/// Quantos dias uma oferta publicada fica na vitrine do site (preço muda).
+pub const VITRINE_DIAS: f64 = 7.0;
+pub const VITRINE_MAX: usize = 24;
+
+fn eh_teste(o: &Oferta) -> bool {
+    let t = o.entrada.titulo.to_lowercase();
+    t.starts_with("teste") || t.contains("fictíci") || o.entrada.link_afiliado.contains("/teste/")
+}
+
+/// Vitrine pública do site: só ofertas publicadas de verdade, recentes, sem
+/// dados internos (quem aprovou, variações, erros). Mais nova primeiro.
+pub fn vitrine(lista: &[Oferta], agora_ms: f64) -> Vec<Value> {
+    let limite = agora_ms - VITRINE_DIAS * 86_400_000.0;
+    let mut v: Vec<&Oferta> = lista
+        .iter()
+        .filter(|o| o.status == StatusOferta::Publicada && !eh_teste(o))
+        .filter(|o| o.publicada_em_ms.is_some_and(|p| p >= limite))
+        .filter(|o| o.entrada.link_afiliado.starts_with("https://"))
+        .collect();
+    v.sort_by(|a, b| {
+        b.publicada_em_ms
+            .partial_cmp(&a.publicada_em_ms)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    v.into_iter()
+        .take(VITRINE_MAX)
+        .map(|o| {
+            json!({
+                "titulo": o.entrada.titulo,
+                "preco_centavos": o.entrada.preco_centavos,
+                "preco_antigo_centavos": o.entrada.preco_antigo_centavos,
+                "desconto_pct": o.desconto_pct,
+                "link": o.entrada.link_afiliado,
+                "imagem_url": o.entrada.imagem_url.as_deref().filter(|u| u.starts_with("https://")),
+                "visto_em_ms": o.publicada_em_ms,
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn publicada(id: &str, titulo: &str, quando: f64) -> Oferta {
+        Oferta {
+            id: id.into(),
+            entrada: OfertaIn {
+                titulo: titulo.into(),
+                preco_antigo_centavos: Some(11_900),
+                preco_centavos: 7_769,
+                link_afiliado: "https://meli.la/abc".into(),
+                imagem_url: Some("javascript:alert(1)".into()),
+                detalhes: "interno".into(),
+            },
+            desconto_pct: Some(34),
+            variacoes: vec!["texto".into()],
+            escolhida: Some(0),
+            status: StatusOferta::Publicada,
+            criada_em_ms: quando,
+            aprovada_por: Some("Leandro".into()),
+            publicada_em_ms: Some(quando),
+            id_post: Some("manual".into()),
+            erro: None,
+        }
+    }
+
+    #[test]
+    fn showcase_is_public_safe_and_recent() {
+        let dia = 86_400_000.0;
+        let agora = 100.0 * dia;
+        let mut rej = publicada("of_4", "Rejeitada", agora);
+        rej.status = StatusOferta::Rejeitada;
+        let lista = vec![
+            publicada("of_1", "Kit potes", agora - dia),
+            publicada("of_2", "Antiga", agora - 8.0 * dia),
+            publicada("of_3", "TESTE - Fone (oferta fictícia)", agora),
+            rej,
+            publicada("of_5", "Creme", agora - 0.5 * dia),
+        ];
+        let v = vitrine(&lista, agora);
+        let titulos: Vec<&str> = v.iter().map(|x| x["titulo"].as_str().unwrap()).collect();
+        assert_eq!(titulos, vec!["Creme", "Kit potes"]);
+        let s = serde_json::to_string(&v).unwrap();
+        for interno in [
+            "aprovada_por",
+            "Leandro",
+            "variacoes",
+            "detalhes",
+            "interno",
+            "id_post",
+        ] {
+            assert!(!s.contains(interno), "vazou {interno}");
+        }
+        assert!(v[0]["imagem_url"].is_null(), "imagem só https");
+    }
 
     fn o() -> OfertaIn {
         OfertaIn {
