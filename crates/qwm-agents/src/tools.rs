@@ -134,14 +134,14 @@ pub fn def_solicitar_aprovacao() -> Value {
 pub fn def_consultar_agente() -> Value {
     json!({
         "name": "consultar_agente",
-        "description": "Encaminha um pedido a um agente especialista e devolve a resposta dele. procurement (Lucas Mendes): cotações, propostas, economia verificada, success fee. licitacoes (Camila Rocha): editais publicados no PNCP. Escreva o pedido completo, com todos os dados de que o especialista precisa; ele não vê esta conversa.",
+        "description": "Encaminha um pedido a um agente especialista e devolve a resposta dele. procurement (Lucas Mendes): cotações, propostas, economia verificada, success fee. licitacoes (Camila Rocha): editais publicados no PNCP. supply_chain (Rafael Costa): prazo, entrega e risco de ruptura antes de divulgar. marketing (Beatriz Almeida): post de afiliado identificado e teste com link rastreável. compliance (Henrique Tavares): revisão de peça ou mensagem, APROVAR/CORRIGIR/BLOQUEAR. financeiro (Fernanda Nogueira): comissão, margem, cenários e auditoria de link. Escreva o pedido completo, com todos os dados de que o especialista precisa; ele não vê esta conversa.",
         "strict": true,
         "input_schema": {
             "type": "object",
             "additionalProperties": false,
             "required": ["agente", "pedido"],
             "properties": {
-                "agente": {"type": "string", "enum": ["procurement", "licitacoes"]},
+                "agente": {"type": "string", "enum": ["procurement", "licitacoes", "supply_chain", "marketing", "compliance", "financeiro"]},
                 "pedido": {"type": "string"}
             }
         }
@@ -179,7 +179,138 @@ pub async fn executar<H: Http, S: Backend>(
         "consultar_memoria" => consultar_memoria(parse(input)?, ctx).await,
         "registrar_memoria" => registrar_memoria(parse(input)?, ctx).await,
         "listar_oportunidades" => listar_oportunidades(parse(input)?, ctx).await,
+        "calcular_afiliados" => calcular_afiliados(parse(input)?),
         outro => Err(format!("ferramenta desconhecida: {outro}")),
+    }
+}
+
+#[derive(Deserialize)]
+struct AfiliadosIn {
+    pedidos_aprovados_centavos: i64,
+    taxa_comissao_bps: i64,
+    custo_midia_centavos: i64,
+    custo_ferramentas_centavos: i64,
+    custo_producao_centavos: i64,
+    custo_atendimento_centavos: i64,
+    meta_pedidos_centavos: i64,
+    dias_restantes: i64,
+}
+
+/// Contas da operação de afiliados, feitas em inteiros (centavos), nunca pelo modelo.
+fn calcular_afiliados(e: AfiliadosIn) -> Result<Value, String> {
+    let valores = [
+        e.pedidos_aprovados_centavos,
+        e.custo_midia_centavos,
+        e.custo_ferramentas_centavos,
+        e.custo_producao_centavos,
+        e.custo_atendimento_centavos,
+        e.meta_pedidos_centavos,
+        e.dias_restantes,
+    ];
+    if valores.iter().any(|v| *v < 0) {
+        return Err("valores e dias não podem ser negativos".into());
+    }
+    if !(0..=10_000).contains(&e.taxa_comissao_bps) {
+        return Err("taxa_comissao_bps deve estar entre 0 e 10000 (10000 = 100%)".into());
+    }
+    let pedidos = e.pedidos_aprovados_centavos as i128;
+    let comissao = pedidos * e.taxa_comissao_bps as i128 / 10_000;
+    let custos = [
+        e.custo_midia_centavos,
+        e.custo_ferramentas_centavos,
+        e.custo_producao_centavos,
+        e.custo_atendimento_centavos,
+    ]
+    .iter()
+    .map(|v| *v as i128)
+    .sum::<i128>();
+    let liquido = comissao - custos;
+    let restante = (e.meta_pedidos_centavos as i128 - pedidos).max(0);
+    let diaria = if e.dias_restantes > 0 {
+        Some((restante + e.dias_restantes as i128 - 1) / e.dias_restantes as i128)
+    } else {
+        None
+    };
+    Ok(json!({
+        "comissao_bruta_centavos": comissao as i64,
+        "custos_totais_centavos": custos as i64,
+        "resultado_liquido_centavos": liquido as i64,
+        "meta_restante_pedidos_centavos": restante as i64,
+        "media_diaria_necessaria_centavos": diaria.map(|d| d as i64),
+        "texto": {
+            "comissao_bruta": brl(comissao as Cents),
+            "custos_totais": brl(custos as Cents),
+            "resultado_liquido": brl(liquido as Cents),
+            "meta_restante_pedidos": brl(restante as Cents),
+            "media_diaria_necessaria": diaria.map(|d| brl(d as Cents)).unwrap_or_else(|| "prazo encerrado".into()),
+        },
+        "formulas": "comissão = pedidos aprovados × taxa; resultado líquido = comissão − mídia − ferramentas − produção − atendimento; média diária = (meta − pedidos aprovados) ÷ dias restantes, arredondada para cima",
+        "aviso": "Pedidos aprovados são do lojista; só a comissão é receita da empresa, e só depois de confirmada pelo programa de afiliados. Classifique o resultado conforme a origem dos números informados (REAL, PROJETADO ou ESTIMADO)."
+    }))
+}
+
+pub fn def_calcular_afiliados() -> Value {
+    json!({
+        "name": "calcular_afiliados",
+        "description": "Calcula, em centavos e sem arredondamento do modelo, a comissão bruta, os custos, o resultado líquido e a média diária de pedidos necessária para a meta da operação de afiliados. Use sempre esta ferramenta em vez de fazer a conta de cabeça. Valores em centavos (R$ 1,00 = 100). taxa_comissao_bps em pontos-base (8% = 800). Use 0 para custo desconhecido e diga isso na resposta.",
+        "strict": true,
+        "input_schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pedidos_aprovados_centavos", "taxa_comissao_bps", "custo_midia_centavos", "custo_ferramentas_centavos", "custo_producao_centavos", "custo_atendimento_centavos", "meta_pedidos_centavos", "dias_restantes"],
+            "properties": {
+                "pedidos_aprovados_centavos": {"type": "integer", "description": "Valor dos pedidos aprovados atribuídos aos links, em centavos."},
+                "taxa_comissao_bps": {"type": "integer", "description": "Taxa média de comissão em pontos-base (8% = 800)."},
+                "custo_midia_centavos": {"type": "integer"},
+                "custo_ferramentas_centavos": {"type": "integer"},
+                "custo_producao_centavos": {"type": "integer"},
+                "custo_atendimento_centavos": {"type": "integer"},
+                "meta_pedidos_centavos": {"type": "integer", "description": "Meta em valor de pedidos aprovados, em centavos. 0 se não houver meta."},
+                "dias_restantes": {"type": "integer", "description": "Dias até o fim do prazo da meta."}
+            }
+        }
+    })
+}
+
+#[cfg(test)]
+mod afiliados_tests {
+    use super::*;
+
+    fn entrada(pedidos: i64, bps: i64, meta: i64, dias: i64) -> AfiliadosIn {
+        AfiliadosIn {
+            pedidos_aprovados_centavos: pedidos,
+            taxa_comissao_bps: bps,
+            custo_midia_centavos: 10_000,
+            custo_ferramentas_centavos: 5_000,
+            custo_producao_centavos: 0,
+            custo_atendimento_centavos: 0,
+            meta_pedidos_centavos: meta,
+            dias_restantes: dias,
+        }
+    }
+
+    #[test]
+    fn manual_numbers() {
+        // R$ 85.000 de pedidos a 8% = R$ 6.800 de comissão (manual, cap. 13).
+        let r = calcular_afiliados(entrada(8_500_000, 800, 8_500_000, 33)).unwrap();
+        assert_eq!(r["comissao_bruta_centavos"], 680_000);
+        assert_eq!(r["resultado_liquido_centavos"], 665_000);
+        assert_eq!(r["meta_restante_pedidos_centavos"], 0);
+        assert_eq!(r["texto"]["comissao_bruta"], "R$ 6.800,00");
+        // Sem nenhum pedido, R$ 85.000 em 33 dias ≈ R$ 2.575,76 por dia (para cima).
+        let r = calcular_afiliados(entrada(0, 800, 8_500_000, 33)).unwrap();
+        assert_eq!(r["media_diaria_necessaria_centavos"], 257_576);
+        assert_eq!(r["resultado_liquido_centavos"], -15_000);
+        assert_eq!(r["texto"]["resultado_liquido"], "-R$ 150,00");
+    }
+
+    #[test]
+    fn rejects_bad_input_and_closed_deadline() {
+        assert!(calcular_afiliados(entrada(-1, 800, 0, 1)).is_err());
+        assert!(calcular_afiliados(entrada(0, 10_001, 0, 1)).is_err());
+        let r = calcular_afiliados(entrada(0, 800, 100, 0)).unwrap();
+        assert!(r["media_diaria_necessaria_centavos"].is_null());
+        assert_eq!(r["texto"]["media_diaria_necessaria"], "prazo encerrado");
     }
 }
 

@@ -57,6 +57,33 @@ pub fn pode_ler(p: Persona) -> Vec<&'static str> {
             "comercio_global",
         ],
         Persona::Licitacoes => vec!["geral", "licitacoes", "compliance", "inteligencia_mercado"],
+        Persona::SupplyChain => vec![
+            "geral",
+            "compras",
+            "comercio_global",
+            "operacoes",
+            "inteligencia_mercado",
+        ],
+        Persona::Marketing => vec!["geral", "marketing", "compliance", "inteligencia_mercado"],
+        // Compliance audita tudo, menos caixa e investimentos.
+        Persona::Compliance => vec![
+            "geral",
+            "licitacoes",
+            "compras",
+            "comercio_global",
+            "compliance",
+            "marketing",
+            "tecnologia",
+            "operacoes",
+            "inteligencia_mercado",
+        ],
+        Persona::Financeiro => vec![
+            "geral",
+            "financeiro",
+            "compras",
+            "marketing",
+            "investimentos",
+        ],
     }
 }
 
@@ -66,6 +93,10 @@ pub fn pode_gravar(p: Persona) -> Vec<&'static str> {
         Persona::Ceo => DIRETORIAS.to_vec(),
         Persona::Procurement => vec!["compras"],
         Persona::Licitacoes => vec!["licitacoes"],
+        Persona::SupplyChain => vec!["operacoes"],
+        Persona::Marketing => vec!["marketing"],
+        Persona::Compliance => vec!["compliance"],
+        Persona::Financeiro => vec!["financeiro"],
     }
 }
 
