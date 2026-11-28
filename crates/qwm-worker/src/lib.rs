@@ -395,6 +395,9 @@ async fn agendado(ev: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
             Ok(r) => console_log!("varredura PNCP: {r}"),
             Err(e) => console_error!("varredura PNCP falhou: {e}"),
         }
+    } else if env.var("QWM_FB_MODO").map(|v| v.to_string()).as_deref() != Ok("publicar") {
+        // Em simulação o agendamento não mexe na fila: as ofertas aprovadas
+        // ficam esperando o modo real. Simular só pela rota manual.
     } else {
         match ofertas::publicar_proxima(&env).await {
             Ok(r) => console_log!("esteira Facebook: {r}"),
