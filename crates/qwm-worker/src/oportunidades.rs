@@ -21,6 +21,9 @@ struct Guardada {
     oportunidade: Oportunidade,
     vista_primeiro_em: String,
     vista_ultimo_em: String,
+    /// Id da última varredura que viu esta oportunidade (instante em ms).
+    #[serde(default)]
+    varredura_id: String,
 }
 
 fn var(env: &Env, nome: &str, padrao: &str) -> String {
@@ -116,7 +119,7 @@ pub async fn varrer(env: &Env) -> std::result::Result<Value, String> {
     }
     op::ordenar(&mut achadas);
 
-    let body = json!({"oportunidades": achadas, "dia": hoje}).to_string();
+    let body = json!({"oportunidades": achadas, "dia": hoje, "varredura_id": format!("{agora:.0}")}).to_string();
     let mut r = crate::do_fetch(env, "OPORTUNIDADES", "/gravar", Method::Post, Some(body))
         .await
         .map_err(|e| e.to_string())?;
@@ -150,6 +153,7 @@ pub struct Oportunidades {
 struct GravarIn {
     oportunidades: Vec<Oportunidade>,
     dia: String,
+    varredura_id: String,
 }
 
 impl DurableObject for Oportunidades {
@@ -180,11 +184,12 @@ impl DurableObject for Oportunidades {
                             oportunidade: o,
                             vista_primeiro_em: primeiro,
                             vista_ultimo_em: g.dia.clone(),
+                            varredura_id: g.varredura_id.clone(),
                         },
                     )
                     .await?;
                 }
-                st.put("ultima_varredura", &g.dia).await?;
+                st.put("ultima_varredura", &g.dia).await?;`n                st.put("ultima_varredura_id", &g.varredura_id).await?;
                 Response::from_json(&json!({"novas": novas}))
             }
             (Method::Get, "/listar") => {
@@ -195,7 +200,7 @@ impl DurableObject for Oportunidades {
                         .map(|(_, v)| v.to_string())
                 };
                 let min_dias: i64 = q("dias_min").and_then(|v| v.parse().ok()).unwrap_or(0);
-                let so_novas_desde = q("desde");
+                let so_novas_desde = q("desde");`n                let todas = q("todas").as_deref() == Some("1");`n                let ultima_id: Option<String> = st.get("ultima_varredura_id").await?;
                 let limite: usize = q("limite")
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(100)
@@ -214,6 +219,10 @@ impl DurableObject for Oportunidades {
                     };
                     g.oportunidade.dias_restantes = ((fim - agora) / 86_400_000.0).floor() as i64;
                     if g.oportunidade.dias_restantes < min_dias.max(0) {
+                        continue;
+                    }
+                    // por padrão, só o que a última varredura confirmou
+                    if !todas && ultima_id.as_deref().is_some_and(|u| g.varredura_id != u) {
                         continue;
                     }
                     if so_novas_desde

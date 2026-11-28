@@ -91,6 +91,42 @@ fn texto(c: &Value, caminho: &[&str]) -> String {
     v.as_str().unwrap_or("").to_string()
 }
 
+/// A palavra (já normalizada) aparece inteira no texto? Aceita plural
+/// ("cabo" casa "cabos", "material eletrico" casa "materiais"? não: só sufixo
+/// s/es). Evita "epi" dentro de "repintura" e "cabo" dentro de "acabamento".
+pub fn contem_palavra(texto: &str, palavra: &str) -> bool {
+    if palavra.is_empty() {
+        return false;
+    }
+    let t = texto.as_bytes();
+    let mut inicio = 0;
+    while let Some(pos) = texto[inicio..].find(palavra) {
+        let i = inicio + pos;
+        let antes_ok = i == 0 || !t[i - 1].is_ascii_alphanumeric();
+        let resto = &texto[i + palavra.len()..];
+        let fim = if resto.starts_with("es")
+            && !resto[2..].starts_with(|c: char| c.is_ascii_alphanumeric())
+        {
+            2
+        } else if resto.starts_with('s')
+            && !resto[1..].starts_with(|c: char| c.is_ascii_alphanumeric())
+        {
+            1
+        } else {
+            0
+        };
+        let depois_ok = !resto[fim..].starts_with(|c: char| c.is_ascii_alphanumeric());
+        if antes_ok && depois_ok {
+            return true;
+        }
+        inicio = i + 1;
+        while !texto.is_char_boundary(inicio) {
+            inicio += 1;
+        }
+    }
+    false
+}
+
 /// Avalia uma contratação do PNCP contra o filtro. `None` = descartada.
 pub fn avaliar(c: &Value, f: &Filtro, agora_ms: f64) -> Option<Oportunidade> {
     let objeto = texto(c, &["objetoCompra"]);
@@ -98,7 +134,7 @@ pub fn avaliar(c: &Value, f: &Filtro, agora_ms: f64) -> Option<Oportunidade> {
     let encontradas: Vec<String> = f
         .palavras
         .iter()
-        .filter(|p| obj_n.contains(&normalizar(p)))
+        .filter(|p| contem_palavra(&obj_n, &normalizar(p)))
         .cloned()
         .collect();
     if encontradas.is_empty() {
@@ -241,6 +277,21 @@ mod tests {
             )
             .is_some()
         );
+    }
+
+    #[test]
+    fn whole_words_with_plural() {
+        assert!(contem_palavra("aquisicao de cabos e fios", "cabo"));
+        assert!(contem_palavra("compra de epi.", "epi"));
+        assert!(contem_palavra("lampadas led", "lampada"));
+        assert!(contem_palavra("disjuntores bipolares", "disjuntor"));
+        assert!(!contem_palavra("servicos de repintura", "epi"));
+        assert!(!contem_palavra("acabamento fino", "cabo"));
+        assert!(!contem_palavra("tintas e vernizes", "tin"));
+        assert!(contem_palavra(
+            "material eletrico diverso",
+            "material eletrico"
+        ));
     }
 
     #[test]
