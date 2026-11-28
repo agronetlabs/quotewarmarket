@@ -115,7 +115,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px}
  <form class="lbox" id="loginForm" autocomplete="off">
   <img src="https://quotewarmarket.com/logo.webp" alt="" width="44" height="44" style="border-radius:10px">
   <h1>Painel QuoteWarMarket</h1>
-  <p>Acesso restrito aos administradores. O token fica só nesta aba e some ao fechá-la.</p>
+  <p>Acesso restrito aos administradores. Você entra uma vez: o token fica guardado neste aparelho até clicar em Sair.</p>
   <div class="f">
    <div><label for="lnome">Seu nome (vai para a auditoria)</label><input id="lnome" required placeholder="Leandro"></div>
    <div><label for="ltoken">Token de administrador</label><input id="ltoken" type="password" required autocomplete="off"></div>
@@ -295,7 +295,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px}
 
 <script>
 "use strict";
-const S = sessionStorage;
+// Lembra o token neste aparelho (pedido do Fundador); "Sair" apaga.
+const S = localStorage;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
