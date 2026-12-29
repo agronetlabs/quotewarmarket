@@ -1,5 +1,18 @@
 # quotewarmarket.com
 
+<p align="center">
+  <a href="https://quotewarmarket.com/"><img alt="B2B · Mercado Cotação" src="https://img.shields.io/badge/B2B-Mercado%20Cota%C3%A7%C3%A3o-09634C?style=flat-square&amp;labelColor=182C3A"></a>
+  <a href="https://quotewarmarket.com/"><img alt="Compras · Leilão reverso" src="https://img.shields.io/badge/Compras-Leil%C3%A3o%20reverso-80541D?style=flat-square&amp;labelColor=182C3A"></a>
+  <a href="https://github.com/agronetlabs/quotewarmarket#portão-de-aprovação-humana"><img alt="IA · Aprovação humana" src="https://img.shields.io/badge/IA-Aprova%C3%A7%C3%A3o%20humana-594593?style=flat-square&amp;labelColor=182C3A"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/agronetlabs"><img alt="AgroNet · Labs" src="https://img.shields.io/badge/AgroNet-Labs-14604D?style=flat-square&amp;labelColor=182C3A&amp;logo=github&amp;logoColor=white"></a>
+  <a href="https://github.com/agronetlabs/quotewarmarket/tree/main/crates/qwm-core"><img alt="Rust · Core" src="https://img.shields.io/badge/Rust-Core-9D4127?style=flat-square&amp;labelColor=182C3A&amp;logo=rust&amp;logoColor=white"></a>
+  <a href="https://workers.cloudflare.com/"><img alt="Cloudflare · Workers" src="https://img.shields.io/badge/Cloudflare-Workers-AC4909?style=flat-square&amp;labelColor=182C3A&amp;logo=cloudflare&amp;logoColor=white"></a>
+  <a href="https://github.com/agronetlabs/quotewarmarket/blob/main/LICENSE"><img alt="Licença · BSD-3-Clause" src="https://img.shields.io/badge/Licen%C3%A7a-BSD--3--Clause-245984?style=flat-square&amp;labelColor=182C3A&amp;logo=github&amp;logoColor=white"></a>
+</p>
+
 Plataforma B2B de compras do **Mercado Cotação**: da necessidade ao recebimento, com cotação entre fornecedores, leilão reverso, compra fragmentada e cobrança por resultado. O comprador paga um percentual da **economia verificada**, não uma mensalidade.
 
 Este repositório tem três partes:
